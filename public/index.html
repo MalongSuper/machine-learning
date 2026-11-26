@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7fb">
+    <title>Dataset Explorer | ML Studio</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="ML Studio home">
+          <span class="brand-mark" aria-hidden="true">M</span>
+          <span>ML Studio</span>
+        </a>
+        <span class="topbar-note"><span class="status-dot"></span> Dataset workspace</span>
+      </header>
+
+      <section class="intro">
+        <div>
+          <p class="eyebrow">DATA PREPARATION</p>
+          <h1>Explore your dataset</h1>
+          <p class="intro-copy">Bring in a dataset, inspect its quality, and choose the value you want to predict.</p>
+        </div>
+        <span class="step-badge"><span>01</span> Dataset setup</span>
+      </section>
+
+      <section class="source-grid" aria-label="Choose a dataset source">
+        <article class="source-card upload-card">
+          <div class="source-heading">
+            <span class="source-icon upload-icon" aria-hidden="true">↑</span>
+            <div>
+              <h2>Upload a file</h2>
+              <p>Use a CSV from your computer</p>
+            </div>
+          </div>
+          <label class="file-drop" for="file-input">
+            <span class="file-symbol" aria-hidden="true">↥</span>
+            <span><strong>Choose a CSV file</strong><small>Up to 25 MB</small></span>
+            <input id="file-input" type="file" accept=".csv,text/csv">
+          </label>
+        </article>
+
+        <article class="source-card">
+          <div class="source-heading">
+            <span class="source-icon sample-icon" aria-hidden="true">▤</span>
+            <div>
+              <h2>Try a sample</h2>
+              <p>Explore one of the included datasets</p>
+            </div>
+          </div>
+          <div class="inline-form">
+            <label class="visually-hidden" for="sample-select">Sample dataset</label>
+            <select id="sample-select">
+              <option value="">Loading sample datasets…</option>
+            </select>
+            <button id="sample-load" class="button button-secondary" type="button">Load sample</button>
+          </div>
+        </article>
+
+        <article class="source-card external-card">
+          <div class="source-heading">
+            <span class="source-icon cloud-icon" aria-hidden="true">⇣</span>
+            <div>
+              <h2>Import from a catalog</h2>
+              <p>Load a public dataset by its ID</p>
+            </div>
+          </div>
+          <form id="catalog-form" class="catalog-form">
+            <label class="visually-hidden" for="provider-select">Dataset catalog</label>
+            <select id="provider-select">
+              <option value="huggingface">Hugging Face</option>
+              <option value="kaggle">Kaggle</option>
+            </select>
+            <label class="visually-hidden" for="dataset-id">Dataset ID</label>
+            <input id="dataset-id" type="text" placeholder="owner/dataset-name" autocomplete="off" required>
+            <button class="button button-primary" type="submit">Import</button>
+          </form>
+          <p class="source-hint" id="catalog-hint">Enter a full owner/dataset-name ID, for example <code>owner/dataset-name</code>.</p>
+        </article>
+      </section>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <section id="workspace" class="workspace" hidden aria-label="Dataset details">
+        <div class="dataset-heading">
+          <div>
+            <p class="eyebrow">CURRENT DATASET</p>
+            <h2 id="dataset-name">Dataset</h2>
+          </div>
+          <button id="clear-dataset" class="button button-quiet" type="button">Choose another dataset</button>
+        </div>
+
+        <div id="import-note" class="import-note" hidden></div>
+
+        <section class="summary-grid" id="summary-grid" aria-label="Dataset summary"></section>
+
+        <section class="quality-panel">
+          <div class="section-heading">
+            <div>
+              <h3>Column quality</h3>
+              <p>Missing values are blank cells or common null markers.</p>
+            </div>
+            <span id="quality-summary" class="quality-summary"></span>
+          </div>
+          <div class="quality-table-wrap">
+            <table class="quality-table">
+              <thead>
+                <tr>
+                  <th scope="col">Column</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Missing values</th>
+                  <th scope="col">Completeness</th>
+                </tr>
+              </thead>
+              <tbody id="quality-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="target-panel">
+          <div class="target-copy">
+            <span class="target-icon" aria-hidden="true">◎</span>
+            <div>
+              <h3>Mark the target value</h3>
+              <p>Choose the column your model should learn to predict.</p>
+            </div>
+          </div>
+          <label class="target-select-wrap" for="target-select">
+            <span>Target column</span>
+            <select id="target-select"></select>
+          </label>
+        </section>
+
+        <section class="preview-panel">
+          <div class="section-heading preview-heading">
+            <div>
+              <h3>Data preview</h3>
+              <p id="page-caption">Showing rows 1–20</p>
+            </div>
+            <div class="pagination">
+              <button id="previous-page" class="page-button" type="button" aria-label="Previous page">←</button>
+              <span id="page-indicator">Page 1 of 1</span>
+              <button id="next-page" class="page-button" type="button" aria-label="Next page">→</button>
+            </div>
+          </div>
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead id="data-head"></thead>
+              <tbody id="data-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <footer class="footer"><span>ML Studio</span><span>Review your data before training a model.</span></footer>
+    </main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>
