@@ -2,9 +2,12 @@ const pageSize = 20;
 const missingMarkers = new Set(["", "na", "n/a", "null", "none", "nan", "undefined"]);
 
 const elements = {
-  menuScreen: document.querySelector("#menu-screen"),
+  homeScreen: document.querySelector("#home-screen"),
+  introductionScreen: document.querySelector("#introduction-screen"),
+  simulatorScreen: document.querySelector("#simulator-screen"),
   learningScreen: document.querySelector("#learning-screen"),
   learningTitle: document.querySelector("#learning-title"),
+  sidebarLinks: document.querySelectorAll("[data-sidebar-page]"),
   backToMenu: document.querySelector("#back-to-menu"),
   fileInput: document.querySelector("#file-input"),
   sampleSelect: document.querySelector("#sample-select"),
@@ -273,23 +276,41 @@ function renderDataset(name, csv, note = "") {
   elements.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function updateSidebar(page) {
+  elements.sidebarLinks.forEach((link) => {
+    const isActive = link.dataset.sidebarPage === page;
+    link.classList.toggle("active", isActive);
+    if (isActive) {
+      link.setAttribute("aria-current", "page");
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  });
+}
+
 function enterLearningMode(type) {
   dataset = null;
   elements.workspace.hidden = true;
   elements.learningTitle.textContent = type;
-  elements.menuScreen.hidden = true;
+  elements.homeScreen.hidden = true;
+  elements.introductionScreen.hidden = true;
+  elements.simulatorScreen.hidden = true;
   elements.learningScreen.hidden = false;
+  updateSidebar("simulator");
   clearNotice();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function returnToMenu() {
+function showPage(page) {
   dataset = null;
   elements.workspace.hidden = true;
   elements.fileInput.value = "";
   clearNotice();
   elements.learningScreen.hidden = true;
-  elements.menuScreen.hidden = false;
+  elements.homeScreen.hidden = page !== "home";
+  elements.introductionScreen.hidden = page !== "introduction";
+  elements.simulatorScreen.hidden = page !== "simulator";
+  updateSidebar(page);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -409,7 +430,11 @@ document.querySelectorAll("[data-learning-type]").forEach((button) => {
   button.addEventListener("click", () => enterLearningMode(button.dataset.learningType));
 });
 
-elements.backToMenu.addEventListener("click", returnToMenu);
+document.querySelectorAll("[data-page]").forEach((button) => {
+  button.addEventListener("click", () => showPage(button.dataset.page));
+});
+
+elements.backToMenu.addEventListener("click", () => showPage("simulator"));
 
 document.querySelector("#clear-dataset").addEventListener("click", () => {
   dataset = null;

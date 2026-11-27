@@ -17,49 +17,175 @@
         <span class="topbar-note"><span class="status-dot"></span> Learn by exploring</span>
       </header>
 
-      <section id="menu-screen" class="menu-screen" aria-labelledby="menu-title">
-        <figure class="cover">
-          <img src="/cover.png" alt="Machine learning map showing supervised and unsupervised learning">
-        </figure>
+      <div class="app-layout">
+        <aside class="sidebar" aria-label="Main navigation">
+          <p class="sidebar-label">EXPLORE</p>
+          <nav class="sidebar-nav" aria-label="Explore pages">
+            <button class="sidebar-link active" type="button" data-page="home" data-sidebar-page="home" aria-current="page">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 9 7-6 7 6v8a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Home</span>
+            </button>
+            <button class="sidebar-link" type="button" data-page="introduction" data-sidebar-page="introduction">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3.5h8.5A2.5 2.5 0 0 1 15 6v10.5H6A2 2 0 0 1 4 14.5zM4 14.5a2 2 0 0 1 2-2h9m-8-5h5m-5 3h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Introduction</span>
+            </button>
+            <button class="sidebar-link" type="button" data-page="simulator" data-sidebar-page="simulator">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16V9h4v7m3 0V4h4v12m3 0v-5h-2m-13 7h15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Simulator</span>
+            </button>
+          </nav>
+          <p class="sidebar-note">Learn machine learning by exploring concepts and data.</p>
+        </aside>
 
-        <section class="intro menu-intro">
-          <div>
-            <p class="eyebrow">WELCOME TO ML STUDIO</p>
-            <h1 id="menu-title">What is Machine Learning?</h1>
-            <p class="intro-copy">Machine learning is a subset of artificial intelligence that enables machines to learn patterns from data. 
-              The goal is to build models that can make predictions or decisions based on new, unseen data.</p>
-          </div>
-        </section>
+        <div class="page-content">
+          <section id="home-screen" class="home-screen page-screen" aria-labelledby="home-title">
+            <figure class="cover">
+              <img src="/cover.png" alt="Machine learning map showing supervised and unsupervised learning">
+            </figure>
 
-        <section class="learning-options" aria-label="Select a learning type">
-          <button class="learning-card supervised-card" type="button" data-learning-type="Supervised Learning">
-            <span class="learning-number">01</span>
-            <span class="learning-card-content">
-              <span class="learning-title">Supervised Learning</span>
-              <span class="learning-description">Learn from labeled examples to predict an outcome.</span>
-            </span>
-            <span class="learning-arrow" aria-hidden="true">→</span>
-          </button>
-          <button class="learning-card unsupervised-card" type="button" data-learning-type="Unsupervised Learning">
-            <span class="learning-number">02</span>
-            <span class="learning-card-content">
-              <span class="learning-title">Unsupervised Learning</span>
-              <span class="learning-description">Discover groups and patterns in unlabeled data.</span>
-            </span>
-            <span class="learning-arrow" aria-hidden="true">→</span>
-          </button>
-          <button class="learning-card deep-card" type="button" data-learning-type="Deep Learning">
-            <span class="learning-number">03</span>
-            <span class="learning-card-content">
-              <span class="learning-title">Deep Learning</span>
-              <span class="learning-description">Explore layered neural networks that learn rich representations.</span>
-            </span>
-            <span class="learning-arrow" aria-hidden="true">→</span>
-          </button>
-        </section>
-      </section>
+            <section class="intro menu-intro">
+              <div>
+                <p class="eyebrow">WELCOME TO ML STUDIO</p>
+                <h1 id="home-title">Machine Learning Studio</h1>
+                <p class="intro-copy">Explore the ideas behind machine learning, understand your data, and try out popular model workflows.</p>
+              </div>
+            </section>
 
-      <section id="learning-screen" class="learning-screen" hidden aria-labelledby="learning-title">
+            <section class="home-cards" aria-label="Explore Machine Learning Studio">
+              <button class="home-card" type="button" data-page="introduction">
+                <svg class="home-card-cover getting-started-cover" viewBox="0 0 360 150" role="img" aria-label="Illustration of connected learning steps">
+                  <circle cx="68" cy="76" r="32" fill="#dbe5ff"/>
+                  <circle cx="180" cy="76" r="32" fill="#c6d5ff"/>
+                  <circle cx="292" cy="76" r="32" fill="#a9beff"/>
+                  <path d="M101 76h45m68 0h45" stroke="#5877df" stroke-width="5" stroke-linecap="round"/>
+                  <path d="m137 65 12 11-12 11m68-22 12 11-12 11" fill="none" stroke="#5877df" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M57 77l8 8 15-18m88 10 8 8 15-18m88 10 8 8 15-18" fill="none" stroke="#3556c7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="home-card-copy">
+                  <span class="home-card-title">Getting Started</span>
+                  <span class="home-card-description">Learn the basic concepts behind machine learning.</span>
+                  <span class="home-card-link">Explore concepts <span aria-hidden="true">→</span></span>
+                </span>
+              </button>
+              <button class="home-card" type="button" data-page="simulator">
+                <svg class="home-card-cover data-analysis-cover" viewBox="0 0 360 150" role="img" aria-label="Illustration of a dataset being analyzed">
+                  <rect x="69" y="34" width="222" height="82" rx="12" fill="#fff" stroke="#cfe9df" stroke-width="3"/>
+                  <path d="M91 58h61m-61 20h82m-82 20h48" stroke="#b2c9c0" stroke-width="7" stroke-linecap="round"/>
+                  <path d="m202 99 19-24 18 12 28-35" fill="none" stroke="#34a27d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="202" cy="99" r="5" fill="#34a27d"/><circle cx="221" cy="75" r="5" fill="#34a27d"/><circle cx="239" cy="87" r="5" fill="#34a27d"/><circle cx="267" cy="52" r="5" fill="#34a27d"/>
+                  <circle cx="292" cy="39" r="15" fill="#d9f3e8"/><path d="m286 39 4 4 8-9" fill="none" stroke="#278d6b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="home-card-copy">
+                  <span class="home-card-title">Data Analysis</span>
+                  <span class="home-card-description">Understanding your data is the key to building an effective model.</span>
+                  <span class="home-card-link">Explore your data <span aria-hidden="true">→</span></span>
+                </span>
+              </button>
+              <button class="home-card" type="button" data-page="simulator">
+                <svg class="home-card-cover simulation-cover" viewBox="0 0 360 150" role="img" aria-label="Illustration of a machine learning model simulation">
+                  <path d="M75 112h210" stroke="#e5d7f4" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M103 106V78h31v28m22 0V52h31v54m22 0V68h31v38m22 0V36h31v70" fill="#eadcf8" stroke="#ab84d4" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M98 62c24-21 45 12 68-5s40-22 62-2 34 8 57-21" fill="none" stroke="#8755ba" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="98" cy="62" r="5" fill="#8755ba"/><circle cx="166" cy="57" r="5" fill="#8755ba"/><circle cx="228" cy="55" r="5" fill="#8755ba"/><circle cx="285" cy="34" r="5" fill="#8755ba"/>
+                </svg>
+                <span class="home-card-copy">
+                  <span class="home-card-title">Simulation</span>
+                  <span class="home-card-description">Try out simulations of popular machine learning models in real time.</span>
+                  <span class="home-card-link">Open the simulator <span aria-hidden="true">→</span></span>
+                </span>
+              </button>
+            </section>
+          </section>
+
+          <section id="introduction-screen" class="page-screen" hidden aria-labelledby="introduction-title">
+            <div class="page-heading">
+              <p class="eyebrow">THE BUILDING BLOCKS</p>
+              <h1 id="introduction-title">Introduction to Machine Learning</h1>
+              <p class="page-lede">Start with the core ideas that help turn data into useful predictions and discoveries.</p>
+            </div>
+            <section class="concept-grid" aria-label="Machine learning concepts">
+              <article class="concept-card">
+                <svg class="concept-cover concept-ai" viewBox="0 0 360 150" role="img" aria-label="Artificial intelligence and machine learning diagram">
+                  <rect x="76" y="34" width="208" height="82" rx="40" fill="#fff" stroke="#cbd7ff" stroke-width="3"/>
+                  <rect x="99" y="52" width="162" height="48" rx="24" fill="#edf1ff" stroke="#8299ed" stroke-width="3"/>
+                  <text x="180" y="82" fill="#405fc8" font-size="16" font-family="sans-serif" font-weight="700" text-anchor="middle">MACHINE LEARNING</text>
+                  <text x="180" y="29" fill="#7586bf" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle">ARTIFICIAL INTELLIGENCE</text>
+                </svg>
+                <div class="concept-card-copy"><h2>What is machine learning?</h2><p>Methods that let computers learn patterns from examples and use them to make predictions or decisions.</p></div>
+              </article>
+              <article class="concept-card">
+                <svg class="concept-cover concept-data" viewBox="0 0 360 150" role="img" aria-label="Rows of data leading to a feature vector">
+                  <g fill="#fff" stroke="#b8dcd0" stroke-width="2">
+                    <rect x="50" y="40" width="112" height="20" rx="5"/><rect x="50" y="68" width="112" height="20" rx="5"/><rect x="50" y="96" width="112" height="20" rx="5"/>
+                  </g>
+                  <path d="M66 50h20m10 0h26m-56 28h20m10 0h26m-56 28h20m10 0h26" stroke="#69ad93" stroke-width="4" stroke-linecap="round"/>
+                  <path d="M180 78h48m-12-12 12 12-12 12" fill="none" stroke="#42a27e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="262" cy="58" r="14" fill="#d9f3e8"/><circle cx="262" cy="98" r="14" fill="#d9f3e8"/><circle cx="302" cy="78" r="14" fill="#c6eadc"/>
+                  <path d="m273 66 18 9m-18 17 18-9" stroke="#42a27e" stroke-width="3"/>
+                </svg>
+                <div class="concept-card-copy"><h2>Data and features</h2><p>Rows are examples; features are the input details a model uses to find patterns.</p></div>
+              </article>
+              <article class="concept-card">
+                <svg class="concept-cover concept-learning" viewBox="0 0 360 150" role="img" aria-label="Three learning approaches represented by connected nodes">
+                  <path d="M99 77h162M180 44v66" stroke="#d4c2eb" stroke-width="3"/>
+                  <circle cx="99" cy="77" r="29" fill="#fff0f3" stroke="#e6a3b4" stroke-width="3"/>
+                  <circle cx="180" cy="44" r="29" fill="#e9f8fa" stroke="#8acbd2" stroke-width="3"/>
+                  <circle cx="261" cy="77" r="29" fill="#f5effd" stroke="#c7a8e7" stroke-width="3"/>
+                  <circle cx="180" cy="110" r="23" fill="#fff" stroke="#a48ac0" stroke-width="3"/>
+                  <text x="99" y="81" fill="#c45673" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle">LABELS</text>
+                  <text x="180" y="48" fill="#238b9a" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle">GROUPS</text>
+                  <text x="261" y="81" fill="#8a60b6" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle">LAYERS</text>
+                </svg>
+                <div class="concept-card-copy"><h2>Learning approaches</h2><p>Supervised learning uses labels, unsupervised learning finds structure, and deep learning learns through neural network layers.</p></div>
+              </article>
+              <article class="concept-card">
+                <svg class="concept-cover concept-generalization" viewBox="0 0 360 150" role="img" aria-label="A model learning from examples and predicting a new result">
+                  <path d="M58 107h244M72 107V74h25v33m15 0V55h25v52m15 0V68h25v39" fill="#dce6ff" stroke="#7793df" stroke-width="3" stroke-linejoin="round"/>
+                  <path d="M211 83h47m-12-12 12 12-12 12" fill="none" stroke="#657fe0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="281" cy="82" r="21" fill="#e2f5ee" stroke="#65b895" stroke-width="3"/>
+                  <path d="m271 82 7 7 14-16" fill="none" stroke="#368e6d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M74 47c26-20 45 12 68-2 19-12 36-9 49 1" fill="none" stroke="#7d69c0" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                <div class="concept-card-copy"><h2>Training and generalization</h2><p>A useful model learns from training examples and performs well on new data it has not seen before.</p></div>
+              </article>
+            </section>
+          </section>
+
+          <section id="simulator-screen" class="page-screen simulator-screen" aria-labelledby="simulator-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow">LEARN BY EXPLORING</p>
+              <h1 id="simulator-title">Choose a learning type</h1>
+              <p class="page-lede">Start with a learning approach, then inspect a dataset and explore the model workflow.</p>
+            </div>
+            <section class="learning-options" aria-label="Select a learning type">
+              <button class="learning-card supervised-card" type="button" data-learning-type="Supervised Learning">
+                <span class="learning-number">01</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Supervised Learning</span>
+                  <span class="learning-description">Learn from labeled examples to predict an outcome.</span>
+                </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="learning-card unsupervised-card" type="button" data-learning-type="Unsupervised Learning">
+                <span class="learning-number">02</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Unsupervised Learning</span>
+                  <span class="learning-description">Discover groups and patterns in unlabeled data.</span>
+                </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="learning-card deep-card" type="button" data-learning-type="Deep Learning">
+                <span class="learning-number">03</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Deep Learning</span>
+                  <span class="learning-description">Explore layered neural networks that learn rich representations.</span>
+                </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
+              </button>
+            </section>
+          </section>
+
+          <section id="learning-screen" class="learning-screen" hidden aria-labelledby="learning-title">
         <div class="learning-screen-heading">
           <button id="back-to-menu" class="button button-quiet" type="button">← Learning types</button>
           <div>
@@ -210,9 +336,11 @@
             <div class="workflow-canvas" aria-label="Empty model workflow area"></div>
           </aside>
         </div>
-      </section>
+          </section>
 
-      <footer class="footer"><span>ML Studio</span><span>Choose a learning type to get started.</span></footer>
+          <footer class="footer"><span>ML Studio</span><span>Explore concepts, analyze data, and try simulations.</span></footer>
+        </div>
+      </div>
     </main>
     <script src="/app.js" defer></script>
   </body>
