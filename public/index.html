@@ -101,53 +101,18 @@
             <div class="page-heading">
               <p class="eyebrow">THE BUILDING BLOCKS</p>
               <h1 id="introduction-title">Introduction to Machine Learning</h1>
-              <p class="page-lede">Start with the core ideas that help turn data into useful predictions and discoveries.</p>
+              <p class="page-lede">Explore the foundations, methods, and tools behind machine learning. Open a flashcard to reveal a concise explanation and a visual guide.</p>
             </div>
-            <section class="concept-grid" aria-label="Machine learning concepts">
-              <article class="concept-card">
-                <svg class="concept-cover concept-ai" viewBox="0 0 360 150" role="img" aria-label="Artificial intelligence and machine learning diagram">
-                  <rect x="76" y="34" width="208" height="82" rx="40" fill="#fff" stroke="#cbd7ff" stroke-width="3"/>
-                  <rect x="99" y="52" width="162" height="48" rx="24" fill="#edf1ff" stroke="#8299ed" stroke-width="3"/>
-                  <text x="180" y="82" fill="#405fc8" font-size="16" font-family="sans-serif" font-weight="700" text-anchor="middle">MACHINE LEARNING</text>
-                  <text x="180" y="29" fill="#7586bf" font-size="12" font-family="sans-serif" font-weight="700" text-anchor="middle">ARTIFICIAL INTELLIGENCE</text>
-                </svg>
-                <div class="concept-card-copy"><h2>What is machine learning?</h2><p>Methods that let computers learn patterns from examples and use them to make predictions or decisions.</p></div>
-              </article>
-              <article class="concept-card">
-                <svg class="concept-cover concept-data" viewBox="0 0 360 150" role="img" aria-label="Rows of data leading to a feature vector">
-                  <g fill="#fff" stroke="#b8dcd0" stroke-width="2">
-                    <rect x="50" y="40" width="112" height="20" rx="5"/><rect x="50" y="68" width="112" height="20" rx="5"/><rect x="50" y="96" width="112" height="20" rx="5"/>
-                  </g>
-                  <path d="M66 50h20m10 0h26m-56 28h20m10 0h26m-56 28h20m10 0h26" stroke="#69ad93" stroke-width="4" stroke-linecap="round"/>
-                  <path d="M180 78h48m-12-12 12 12-12 12" fill="none" stroke="#42a27e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                  <circle cx="262" cy="58" r="14" fill="#d9f3e8"/><circle cx="262" cy="98" r="14" fill="#d9f3e8"/><circle cx="302" cy="78" r="14" fill="#c6eadc"/>
-                  <path d="m273 66 18 9m-18 17 18-9" stroke="#42a27e" stroke-width="3"/>
-                </svg>
-                <div class="concept-card-copy"><h2>Data and features</h2><p>Rows are examples; features are the input details a model uses to find patterns.</p></div>
-              </article>
-              <article class="concept-card">
-                <svg class="concept-cover concept-learning" viewBox="0 0 360 150" role="img" aria-label="Three learning approaches represented by connected nodes">
-                  <path d="M99 77h162M180 44v66" stroke="#d4c2eb" stroke-width="3"/>
-                  <circle cx="99" cy="77" r="29" fill="#fff0f3" stroke="#e6a3b4" stroke-width="3"/>
-                  <circle cx="180" cy="44" r="29" fill="#e9f8fa" stroke="#8acbd2" stroke-width="3"/>
-                  <circle cx="261" cy="77" r="29" fill="#f5effd" stroke="#c7a8e7" stroke-width="3"/>
-                  <circle cx="180" cy="110" r="23" fill="#fff" stroke="#a48ac0" stroke-width="3"/>
-                  <text x="99" y="81" fill="#c45673" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle">LABELS</text>
-                  <text x="180" y="48" fill="#238b9a" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle">GROUPS</text>
-                  <text x="261" y="81" fill="#8a60b6" font-size="10" font-family="sans-serif" font-weight="700" text-anchor="middle">LAYERS</text>
-                </svg>
-                <div class="concept-card-copy"><h2>Learning approaches</h2><p>Supervised learning uses labels, unsupervised learning finds structure, and deep learning learns through neural network layers.</p></div>
-              </article>
-              <article class="concept-card">
-                <svg class="concept-cover concept-generalization" viewBox="0 0 360 150" role="img" aria-label="A model learning from examples and predicting a new result">
-                  <path d="M58 107h244M72 107V74h25v33m15 0V55h25v52m15 0V68h25v39" fill="#dce6ff" stroke="#7793df" stroke-width="3" stroke-linejoin="round"/>
-                  <path d="M211 83h47m-12-12 12 12-12 12" fill="none" stroke="#657fe0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                  <circle cx="281" cy="82" r="21" fill="#e2f5ee" stroke="#65b895" stroke-width="3"/>
-                  <path d="m271 82 7 7 14-16" fill="none" stroke="#368e6d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path d="M74 47c26-20 45 12 68-2 19-12 36-9 49 1" fill="none" stroke="#7d69c0" stroke-width="3" stroke-linecap="round"/>
-                </svg>
-                <div class="concept-card-copy"><h2>Training and generalization</h2><p>A useful model learns from training examples and performs well on new data it has not seen before.</p></div>
-              </article>
+            <section class="concept-browser" aria-label="Machine learning concept flashcards">
+              <div class="concept-toolbar">
+                <label class="concept-search">
+                  <span class="visually-hidden">Search concepts</span>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m13 13 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  <input id="concept-search" type="search" placeholder="Search concepts…" autocomplete="off">
+                </label>
+                <p id="concept-status" class="concept-status" role="status" aria-live="polite">Loading concepts…</p>
+              </div>
+              <div id="concept-list" class="concept-list"></div>
             </section>
           </section>
 

@@ -4,8 +4,10 @@ An interactive introduction to machine learning with dataset exploration.
 Use the left navigation to visit Home, Introduction, and Simulator. Home
 includes the Machine Learning Studio cover and shortcuts to concept learning,
 data analysis, and model simulation. Introduction collects key machine learning
-concepts, and Simulator offers Supervised Learning, Unsupervised Learning, and
-Deep Learning workspaces.
+concepts in an alphabetized, searchable flashcard list with explanations and
+SVG illustrations. The flashcard content lives in `public/concepts.json`, and
+Simulator offers Supervised Learning, Unsupervised Learning, and Deep Learning
+workspaces.
 
 ## Run the app
 
