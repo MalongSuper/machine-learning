@@ -61,6 +61,31 @@ function svgElement(name, attributes = {}, text = "") {
   return element;
 }
 
+function drawTicTacToeBoard(svg, x, y, size, marks = []) {
+  const step = size / 3;
+  for (let i = 1; i < 3; i += 1) {
+    svg.append(
+      svgElement("line", { x1: x + i * step, y1: y, x2: x + i * step, y2: y + size, stroke: "#6d7b96", "stroke-width": 1.5 }),
+      svgElement("line", { x1: x, y1: y + i * step, x2: x + size, y2: y + i * step, stroke: "#6d7b96", "stroke-width": 1.5 }),
+    );
+  }
+  marks.forEach(({ index, mark }) => {
+    const row = Math.floor(index / 3);
+    const column = index % 3;
+    const cx = x + column * step + step / 2;
+    const cy = y + row * step + step / 2;
+    const inset = step * 0.25;
+    if (mark === "X") {
+      svg.append(
+        svgElement("line", { x1: cx - inset, y1: cy - inset, x2: cx + inset, y2: cy + inset, stroke: "#5877df", "stroke-width": 3, "stroke-linecap": "round" }),
+        svgElement("line", { x1: cx + inset, y1: cy - inset, x2: cx - inset, y2: cy + inset, stroke: "#5877df", "stroke-width": 3, "stroke-linecap": "round" }),
+      );
+    } else {
+      svg.append(svgElement("circle", { cx, cy, r: inset * 0.78, fill: "none", stroke: "#d15f7c", "stroke-width": 3 }));
+    }
+  });
+}
+
 function drawDiagramNode(svg, x, y, width, height, label, colors, options = {}) {
   const rect = svgElement("rect", {
     x, y, width, height, rx: options.radius || 12,
@@ -107,7 +132,113 @@ function makeConceptIllustration(concept, colors) {
   });
   svg.append(svgElement("rect", { x: 0, y: 0, width: 560, height: 184, rx: 12, fill: colors.background }));
 
-  if (concept[0] === "Mean, Median, and Mode") {
+  if (concept[0].includes("AdaBoost") || concept[0].includes("Gradient Boosting")) {
+    [95, 225, 355, 485].forEach((x, i) => {
+      drawDiagramNode(svg, x - 52, 62, 104, 48, i === 3 ? "Weighted vote" : `Learner ${i + 1}`, colors, { fill: i === 3 ? colors.fill : "#fff", fontSize: 10 });
+      if (i < 3) svg.append(svgElement("path", { d: `M${x + 52} 86h25m-8-7 8 7-8 7`, fill: "none", stroke: colors.accent, "stroke-width": 2.5 }));
+    });
+    svg.append(svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 10, "font-family": "sans-serif", "font-weight": 800 }, "SEQUENTIAL WEAK LEARNERS → RESIDUAL CORRECTIONS"));
+  } else if (concept[0].includes("Speech Recognition") || concept[0].includes("Text-to-Speech") || concept[0].includes("Sequence-to-Sequence") || concept[0].includes("Large Language") || concept[0] === "Hidden Markov Models") {
+    const stages = concept[0].includes("Text-to-Speech") ? ["Text", "Prosody", "Features", "Audio"] : ["Input", "Encoder", "Context", "Output"];
+    stages.forEach((label, i) => {
+      drawDiagramNode(svg, 28 + i * 132, 66, 112, 52, label, colors, { fill: i === 1 || i === 2 ? colors.fill : "#fff", fontSize: 10 });
+      if (i < 3) svg.append(svgElement("path", { d: `M${142 + i * 132} 92h16m-6-7 6 7-6 7`, fill: "none", stroke: colors.accent, "stroke-width": 2.5 }));
+    });
+  } else if (concept[0] === "Calculus") {
+    svg.append(svgElement("path", { d: "M70 145V35m0 110h450", fill: "none", stroke: colors.ink, "stroke-width": 1.5 }));
+    svg.append(svgElement("path", { d: "M95 138C150 132 210 92 270 70S420 48 500 32", fill: "none", stroke: colors.accent, "stroke-width": 3 }));
+    svg.append(svgElement("line", { x1: 245, y1: 138, x2: 365, y2: 42, stroke: "#d15f7c", "stroke-width": 2 }), svgElement("circle", { cx: 305, cy: 90, r: 6, fill: "#d15f7c", stroke: "#fff", "stroke-width": 2 }));
+    svg.append(svgElement("text", { x: 372, y: 38, fill: "#d15f7c", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "derivative = slope"));
+  } else if (concept[0] === "DBSCAN" || concept[0] === "Clustering") {
+    svg.append(svgElement("rect", { x: 70, y: 28, width: 420, height: 128, rx: 8, fill: "#fff", opacity: 0.7, stroke: colors.line }));
+    [[155,78,"#5877df"],[350,118,"#d15f7c"],[240,138,"#39a07b"]].forEach(([cx,cy,color])=>svg.append(svgElement("circle",{cx,cy,r:46,fill:color,opacity:0.08,stroke:color,"stroke-width":1.5,"stroke-dasharray":"4 3"})));
+    [[130,60],[155,95],[180,68],[325,105],[365,132],[218,123],[250,145],[430,92],[455,115]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:5,fill:["#5877df","#d15f7c","#39a07b"][i%3],stroke:"#fff","stroke-width":1.5})));
+    svg.append(svgElement("circle",{cx:390,cy:48,r:4,fill:"#17243b"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"DENSE NEIGHBORHOODS  ·  CORE / BORDER / NOISE"));
+  } else if (concept[0] === "Data Visualization") {
+    [55, 92, 129, 166].forEach((h,i)=>{
+      const x=110+i*82;
+      svg.append(svgElement("rect",{x,y:145-h,width:58,height:h,rx:5,fill:i===2?colors.accent:colors.line}),svgElement("text",{x:x+29,y:162,fill:colors.ink,"text-anchor":"middle","font-size":8,"font-family":"sans-serif","font-weight":700},`Group ${i+1}`),svgElement("text",{x:x+29,y:138-h,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},String(h)));
+    });
+    svg.append(svgElement("path",{d:"M82 145H460",stroke:colors.ink,"stroke-width":1.5}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"SCALED BAR CHART"));
+  } else if (concept[0] === "Descriptive Statistics") {
+    [95, 230, 365].forEach((x,i)=>{
+      const y=[75,82,92][i];
+      svg.append(svgElement("rect",{x:x-55,y:y,width:110,height:42,rx:5,fill:"#fff",stroke:colors.line,"stroke-width":2}),svgElement("line",{x1:x,y1:y,x2:x,y2:y+42,stroke:colors.accent,"stroke-width":3}),svgElement("line",{x1:x-55,y1:y+21,x2:x-55-25,y2:y+21,stroke:colors.ink,"stroke-width":1}),svgElement("line",{x1:x+55,y1:y+21,x2:x+55+25,y2:y+21,stroke:colors.ink,"stroke-width":1}),svgElement("text",{x,y:148,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},["Q1","MEDIAN","Q3"][i]));
+    });
+  } else if (concept[0] === "Early Stopping") {
+    svg.append(svgElement("path",{d:"M70 145V28M70 145H520",fill:"none",stroke:colors.ink,"stroke-width":1.5}),svgElement("path",{d:"M80 135C150 100 220 62 310 46S430 34 500 30",fill:"none",stroke:"#5877df","stroke-width":3}),svgElement("path",{d:"M80 140C160 105 230 80 300 74S380 86 500 124",fill:"none",stroke:"#d15f7c","stroke-width":3,"stroke-dasharray":"6 4"}),svgElement("line",{x1:300,y1:28,x2:300,y2:145,stroke:"#39a07b","stroke-width":2,"stroke-dasharray":"4 3"}),svgElement("text",{x:306,y:22,fill:"#39a07b","font-size":9,"font-family":"sans-serif","font-weight":800},"BEST VALIDATION POINT"));
+  } else if (concept[0] === "Gaussian Mixture Models") {
+    ["M80 145C120 140 150 48 210 145","M80 145C160 140 190 82 250 145","M180 145C240 140 270 48 330 145","M280 145C340 140 370 82 430 145"].forEach((d,i)=>svg.append(svgElement("path",{d,fill:"none",stroke:["#5877df","#5877df","#d15f7c","#d15f7c"][i],"stroke-width":3,"stroke-dasharray":i%2?"6 4":"none"})));
+    svg.append(svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"WEIGHTED GAUSSIAN COMPONENTS"));
+  } else if (concept[0] === "Learning Rate") {
+    [[82,132,38],[170,88,28],[258,58,18],[346,76,10],[434,92,6]].forEach(([x,y,r],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r,fill:i===4?"#39a07b":"#dce3f7",stroke:colors.accent,"stroke-width":1.5}),svgElement("text",{x:x,y:y+3,fill:colors.ink,"text-anchor":"middle","font-size":8,"font-family":"sans-serif","font-weight":800},i===4?"*":"step")));
+  } else if (concept[0] === "Linear Regression" || concept[0] === "Regression") {
+    svg.append(svgElement("path",{d:"M70 145V28M70 145H520",fill:"none",stroke:colors.ink,"stroke-width":1.5}),svgElement("path",{d:"M95 130L500 48",stroke:"#5877df","stroke-width":3}));
+    [[120,118],[170,108],[220,88],[270,78],[320,70],[370,60],[420,52]].forEach(([x,y])=>svg.append(svgElement("circle",{cx:x,cy:y,r:5,fill:"#d15f7c",stroke:"#fff","stroke-width":1.5})));
+    svg.append(svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"ŷ = w₁x₁ + w₂x₂ + b"));
+  } else if (concept[0] === "Logistic Regression") {
+    svg.append(svgElement("path",{d:"M70 145V28M70 145H520",fill:"none",stroke:colors.ink,"stroke-width":1.5}),svgElement("path",{d:"M80 142C150 141 210 132 270 92C330 52 390 31 500 30",fill:"none",stroke:"#5877df","stroke-width":3}),svgElement("line",{x1:70,y1:88,x2:520,y2:88,stroke:"#d15f7c","stroke-width":1.5,"stroke-dasharray":"5 4"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"SIGMOID → CLASS PROBABILITY"));
+  } else if (concept[0] === "Numerical Methods" || concept[0] === "Optimization") {
+    [48,38,28,18].forEach((r,i)=>svg.append(svgElement("ellipse",{cx:300,cy:92,rx:170-i*28,ry:r+i*18,fill:"none",stroke:["#a9b9f4","#5877df","#d15f7c","#39a07b"][i],"stroke-width":1.5})));
+    svg.append(svgElement("path",{d:"M120 125L300 92l50-40",fill:"none",stroke:"#17243b","stroke-width":2,"stroke-dasharray":"4 3"}),svgElement("circle",{cx:350,cy:52,r:6,fill:"#39a07b"}));
+  } else if (concept[0] === "Outlier Detection") {
+    svg.append(svgElement("rect",{x:205,y:55,width:150,height:65,rx:8,fill:"#fff",stroke:colors.line,"stroke-width":2}),svgElement("line",{x1:280,y1:55,x2:280,y2:120,stroke:colors.accent,"stroke-width":3}),svgElement("circle",{cx:280,cy:28,r:7,fill:"#d15f7c"}),svgElement("circle",{cx:280,cy:145,r:7,fill:"#d15f7c"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"IQR OUTLIER THRESHOLDS"));
+  } else if (concept[0] === "t-SNE") {
+    [[130,75],[155,58],[180,92],[360,78],[390,58],[420,92],[280,130],[300,145]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:6,fill:i<3?"#5877df":"#d15f7c",opacity:i===6?0.7:1,stroke:"#fff","stroke-width":1.5})));
+    svg.append(svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"HIGH-DIMENSIONAL NEIGHBORHOODS → 2D EMBEDDING"));
+  } else   if (concept[0] === "Minimax") {
+    drawTicTacToeBoard(svg, 35, 54, 72, [{ index: 0, mark: "X" }, { index: 4, mark: "O" }, { index: 8, mark: "X" }]);
+    svg.append(svgElement("text", { x: 71, y: 145, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "CURRENT"));
+
+    const boards = [
+      { x: 205, marks: [{ index: 2, mark: "X" }, { index: 0, mark: "X" }, { index: 4, mark: "O" }], score: "+10" },
+      { x: 330, marks: [{ index: 1, mark: "X" }, { index: 4, mark: "O" }, { index: 8, mark: "X" }], score: "0" },
+      { x: 455, marks: [{ index: 6, mark: "X" }, { index: 4, mark: "O" }, { index: 8, mark: "X" }], score: "-10" },
+    ];
+    boards.forEach((board) => {
+      drawTicTacToeBoard(svg, board.x, 54, 72, board.marks);
+      svg.append(svgElement("text", { x: board.x + 36, y: 145, fill: board.score === "+10" ? "#16866a" : board.score === "-10" ? "#d15f7c" : colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, board.score));
+      svg.append(svgElement("path", { d: `M107 90H${board.x - 8}`, stroke: colors.line, "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
+    });
+    svg.append(
+      svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 10, "font-family": "sans-serif", "font-weight": 800 }, "MINIMAX: MAXIMIZE X  ·  MINIMIZE O"),
+      svgElement("text", { x: 205, y: 166, fill: "#16866a", "text-anchor": "middle", "font-size": 8, "font-family": "sans-serif", "font-weight": 800 }, "WIN"),
+      svgElement("text", { x: 330, y: 166, fill: colors.ink, "text-anchor": "middle", "font-size": 8, "font-family": "sans-serif", "font-weight": 800 }, "DRAW"),
+      svgElement("text", { x: 455, y: 166, fill: "#d15f7c", "text-anchor": "middle", "font-size": 8, "font-family": "sans-serif", "font-weight": 800 }, "LOSS"),
+    );
+  } else if (concept[0] === "Alpha-Beta Pruning") {
+    drawTicTacToeBoard(svg, 28, 52, 66, [{ index: 0, mark: "X" }, { index: 4, mark: "O" }]);
+    svg.append(svgElement("text", { x: 61, y: 137, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "ROOT"));
+
+    const explored = [
+      { x: 160, marks: [{ index: 2, mark: "X" }, { index: 0, mark: "X" }, { index: 4, mark: "O" }], label: "α = 10", pruned: false },
+      { x: 285, marks: [{ index: 1, mark: "O" }, { index: 4, mark: "O" }, { index: 0, mark: "X" }], label: "β = 4", pruned: false },
+      { x: 410, marks: [{ index: 8, mark: "X" }], label: "PRUNE", pruned: true },
+    ];
+    explored.forEach((board) => {
+      drawTicTacToeBoard(svg, board.x, 52, 66, board.marks);
+      if (board.pruned) svg.append(svgElement("rect", { x: board.x - 4, y: 48, width: 74, height: 74, rx: 8, fill: "#d15f7c", opacity: 0.12, stroke: "#d15f7c", "stroke-width": 2, "stroke-dasharray": "5 4" }));
+      svg.append(
+        svgElement("text", { x: board.x + 33, y: 137, fill: board.pruned ? "#d15f7c" : colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, board.label),
+        svgElement("path", { d: `M${board.x - 42} 85H${board.x - 8}`, stroke: board.pruned ? "#d15f7c" : colors.line, "stroke-width": 1.5, "stroke-dasharray": "4 3" }),
+      );
+    });
+    svg.append(
+      svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 10, "font-family": "sans-serif", "font-weight": 800 }, "ALPHA-BETA: CUT BRANCHES WHEN α ≥ β"),
+      svgElement("text", { x: 280, y: 166, fill: "#d15f7c", "text-anchor": "middle", "font-size": 8, "font-family": "sans-serif", "font-weight": 800 }, "SHADED BOARD IS SKIPPED"),
+    );
+  } else if (concept[0] === "Adversarial Search") {
+    drawTicTacToeBoard(svg, 35, 52, 68, [{ index: 0, mark: "X" }, { index: 4, mark: "O" }]);
+    drawTicTacToeBoard(svg, 200, 52, 68, [{ index: 2, mark: "X" }, { index: 4, mark: "O" }, { index: 0, mark: "X" }]);
+    drawTicTacToeBoard(svg, 365, 52, 68, [{ index: 1, mark: "X" }, { index: 4, mark: "O" }, { index: 7, mark: "X" }]);
+    svg.append(
+      svgElement("path", { d: "M103 86H192M268 86h89", fill: "none", stroke: colors.accent, "stroke-width": 2.5, "stroke-dasharray": "4 3" }),
+      svgElement("text", { x: 69, y: 145, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "YOUR TURN"),
+      svgElement("text", { x: 234, y: 145, fill: "#5877df", "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "OPPONENT"),
+      svgElement("text", { x: 399, y: 145, fill: "#16866a", "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "BEST OUTCOME"),
+      svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 10, "font-family": "sans-serif", "font-weight": 800 }, "TIC-TAC-TOE GAME SEARCH"),
+    );
+  } else if (concept[0] === "Mean, Median, and Mode") {
     const plot = { left: 58, right: 518, top: 31, bottom: 141 };
     const histogram = [
       [63, 18], [82, 29], [101, 42], [120, 58], [139, 72],
@@ -306,23 +437,28 @@ function makeConceptIllustration(concept, colors) {
       [[128,70],[170,48],[218,111],[150,125],[302,72],[368,70],[398,125],[332,145],[232,61],[270,118],[250,145],[430,92]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:5,fill:["#5877df","#d15f7c","#39a07b"][i%3],stroke:"#fff","stroke-width":1.5})));
       svg.append(svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"CENTROIDS ×  ·  CLUSTER BOUNDARIES"));
     } else if (title === "K-Nearest Neighbors (KNN)") {
-      svg.append(svgElement("rect",{x:70,y:28,width:420,height:128,rx:8,fill:"#fff",opacity:.7,stroke:colors.line}));
+      svg.append(svgElement("rect",{x:70,y:28,width:420,height:128,rx:8,fill:"#fff",opacity:0.7,stroke:colors.line}));
       const neighbors=[[140,72],[185,121],[235,67],[402,113],[445,62]];
       svg.append(svgElement("circle",{cx:290,cy:92,r:72,fill:"none",stroke:"#d15f7c","stroke-width":1.5,"stroke-dasharray":"5 4"}));
       neighbors.forEach(([x,y],i)=>{svg.append(svgElement("line",{x1:290,y1:92,x2:x,y2:y,stroke:i<3?"#5877df":"#d15f7c","stroke-width":1.5,"stroke-dasharray":"3 3"}),svgElement("circle",{cx:x,cy:y,r:6,fill:i<3?"#5877df":"#d15f7c",stroke:"#fff","stroke-width":2}))});
       svg.append(svgElement("circle",{cx:290,cy:92,r:9,fill:"#17243b",stroke:"#fff","stroke-width":3}),svgElement("text",{x:290,y:174,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"TEST POINT + dashed radius + k nearest neighbors"));
     } else if (title === "Support Vector Machines (SVM)") {
-      svg.append(svgElement("rect",{x:70,y:28,width:420,height:128,rx:8,fill:"#fff",opacity:.7,stroke:colors.line}));
+      svg.append(svgElement("rect",{x:70,y:28,width:420,height:128,rx:8,fill:"#fff",opacity:0.7,stroke:colors.line}));
       [[120,55],[150,88],[130,124],[188,68],[205,112],[405,52],[435,82],[390,128],[455,118],[355,70]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:6,fill:i<5?"#5877df":"#d15f7c",stroke:"#fff","stroke-width":1.5})));
       svg.append(svgElement("path",{d:"M105 145L445 35",stroke:"#405fc8","stroke-width":3}),svgElement("path",{d:"M105 125L445 15M105 165L445 55",fill:"none",stroke:"#405fc8","stroke-width":1.5,"stroke-dasharray":"6 5"}),svgElement("circle",{cx:188,cy:68,r:10,fill:"none",stroke:"#17243b","stroke-width":2}),svgElement("circle",{cx:355,cy:70,r:10,fill:"none",stroke:"#17243b","stroke-width":2}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"MAXIMUM-MARGIN HYPERPLANE"));
     } else if (title.includes("PCA") || title.includes("Principal")) {
-      svg.append(svgElement("rect",{x:70,y:28,width:420,height:128,rx:8,fill:"#fff",opacity:.7,stroke:colors.line}));
-      [[145,65],[170,74],[195,88],[220,104],[240,118],[270,124],[310,132],[350,137],[390,142],[430,146],[470,148]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:5,fill:"#5877df",opacity:.55+i*.03})));
+      svg.append(svgElement("rect",{x:70,y:28,width:420,height:128,rx:8,fill:"#fff",opacity:0.7,stroke:colors.line}));
+      [[145,65],[170,74],[195,88],[220,104],[240,118],[270,124],[310,132],[350,137],[390,142],[430,146],[470,148]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:5,fill:"#5877df",opacity:0.55+i*0.03})));
       svg.append(svgElement("path",{d:"M105 45L450 152",stroke:"#d15f7c","stroke-width":3,"stroke-linecap":"round"}),svgElement("path",{d:"m442 151 9 2-5 8",fill:"none",stroke:"#d15f7c","stroke-width":3}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"PC1: maximum variance · PC2: orthogonal"));
     } else if (title.includes("Gradient") || title.includes("Descent")) {
       svg.append(svgElement("path",{d:"M82 145C125 40 170 160 230 74C290 0 330 130 390 78C430 43 478 92 520 30",fill:"none",stroke:"#5877df","stroke-width":3}));
       [[82,145],[170,160],[230,74],[330,130],[390,78],[478,92],[520,30]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:i===4?7:4,fill:i===4?"#39a07b":"#d15f7c",stroke:"#fff","stroke-width":2})));
       svg.append(svgElement("path",{d:"M478 92l-88-14",stroke:"#39a07b","stroke-width":2,"stroke-dasharray":"4 3"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"LOSS LANDSCAPE · GRADIENT STEPS"));
+    } else if (title === "Activation Functions") {
+      svg.append(svgElement("path",{d:"M70 145V28M70 145H520",fill:"none",stroke:colors.ink,"stroke-width":1.5}));
+      svg.append(svgElement("path",{d:"M80 145H180V75H500",fill:"none",stroke:"#5877df","stroke-width":3}),svgElement("path",{d:"M80 145C150 145 190 130 245 92S380 35 500 30",fill:"none",stroke:"#d15f7c","stroke-width":2,"stroke-dasharray":"5 4"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"RELU / SIGMOID / TANH"));
+    } else if (title.includes("Underfitting") || title.includes("Overfitting")) {
+      svg.append(svgElement("path",{d:"M70 145H520",stroke:colors.ink,"stroke-width":1.5}),svgElement("path",{d:"M90 125C180 118 260 108 330 98S450 82 500 75",fill:"none",stroke:"#5877df","stroke-width":3}),svgElement("path",{d:"M90 138C170 75 260 55 320 75S430 112 500 140",fill:"none",stroke:"#d15f7c","stroke-width":3,"stroke-dasharray":"6 4"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"TRAIN + VALIDATION CURVES"));
     } else {
       svg.append(
         svgElement("path", { d: "M82 28v112h400M100 121c63-12 75-23 119-35s76-20 114-29 74-11 124-25", fill: "none", stroke: colors.line, "stroke-width": 3, "stroke-linecap": "round" }),
@@ -335,7 +471,38 @@ function makeConceptIllustration(concept, colors) {
     }
   } else if (concept[3] === "network") {
     const title = concept[0];
-    if (title.includes("CNN") || title.includes("Convolution")) {
+    if (title === "Networking") {
+      drawDiagramNode(svg, 25, 72, 110, 52, "CLIENT", colors, { fontSize: 10 });
+      drawDiagramNode(svg, 225, 72, 110, 52, "ROUTERS", colors, { fill: colors.fill, fontSize: 10 });
+      drawDiagramNode(svg, 425, 72, 110, 52, "SERVER", colors, { fontSize: 10 });
+      svg.append(
+        svgElement("path", { d: "M136 98h88m-8-7 8 7-8 7M336 98h88m-8-7 8 7-8 7", fill: "none", stroke: colors.accent, "stroke-width": 3 }),
+        svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "PACKETS → ADDRESSING → ROUTING"),
+        svgElement("path", { d: "M135 116c70 24 190 24 289 0", fill: "none", stroke: "#39a07b", "stroke-width": 2, "stroke-dasharray": "5 4" }),
+      );
+    } else if (title === "Computer Vision") {
+      svg.append(svgElement("rect", { x: 35, y: 52, width: 120, height: 82, rx: 8, fill: "#eef1ff", stroke: colors.line, "stroke-width": 2 }));
+      [[75,78],[105,108],[128,72],[92,125],[56,112]].forEach(([cx,cy],i)=>svg.append(svgElement("rect",{x:cx-7,y:cy-7,width:14,height:14,rx:2,fill:["#5877df","#d15f7c","#39a07b"][i%3],opacity:0.8})));
+      svg.append(svgElement("rect",{x:285,y:45,width:210,height:92,rx:8,fill:"#fff",stroke:colors.line,"stroke-width":2}),svgElement("rect",{x:305,y:62,width:75,height:58,rx:4,fill:"none",stroke:"#5877df","stroke-width":2}),svgElement("rect",{x:405,y:78,width:68,height:43,rx:4,fill:"none",stroke:"#d15f7c","stroke-width":2}));
+      svg.append(svgElement("path",{d:"M156 93h128m-10-7 10 7-10 7",fill:"none",stroke:colors.accent,"stroke-width":3}),svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"PIXELS → FEATURE MAPS → OBJECT BOUNDING BOXES"));
+    } else if (title === "Dropout") {
+      [80, 170, 260, 350, 440].forEach((x, i) => {
+        [55, 92, 129].forEach((y, j) => {
+          const dropped = (i + j) % 4 === 1;
+          svg.append(svgElement("circle", { cx: x, cy: y, r: 13, fill: dropped ? "#eef0f5" : colors.accent, stroke: dropped ? "#9aa4b4" : "#fff", "stroke-width": 2 }));
+          if (dropped) svg.append(svgElement("path", { d: `M${x - 7} ${y - 7}l14 14m0-14-14 14`, stroke: "#d15f7c", "stroke-width": 2 }));
+        });
+      });
+      svg.append(svgElement("text", { x: 280, y: 18, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "RANDOMLY DROPPED UNITS → ROBUST FEATURES"));
+    } else if (title === "Data Structures") {
+      [["ARRAY", "0 1 2"],["HASH MAP", "k → v"],["TREE", "node / branches"]].forEach((part,i)=>{
+        drawDiagramNode(svg,25+i*180,58,150,70,`${part[0]}\n${part[1]}`,colors,{fill:i===2?colors.fill:"#fff",fontSize:10});
+      });
+    } else if (title === "Object-Oriented Programming (OOP)") {
+      drawDiagramNode(svg,55,42,160,100,"CLASS\nfields + methods",colors,{fill:"#fff",fontSize:11});
+      drawDiagramNode(svg,345,42,160,100,"OBJECT\ninstance state",colors,{fill:colors.fill,fontSize:11});
+      svg.append(svgElement("path",{d:"M216 92h128m-10-8 10 8-10 8",fill:"none",stroke:colors.accent,"stroke-width":3}),svgElement("text",{x:280,y:25,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"INSTANTIATE"));
+    } else if (title.includes("CNN") || title.includes("Convolution")) {
       const maps = [[35,58,82,78],[145,48,70,98],[245,58,58,78],[345,68,48,58],[448,74,72,46]];
       maps.forEach(([x,y,w,h],i)=>{svg.append(svgElement("rect",{x,y,width:w,height:h,rx:3,fill:i%2?"#e8edff":"#fff",stroke:colors.line,"stroke-width":2,transform:`skewY(-8)`}),svgElement("text",{x:x+w/2,y:y+h+18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":700},["Input","Conv","Pool","Flatten","Dense"][i]))});
       svg.append(svgElement("path",{d:"M118 96h25m145-1h25m86-6h18",stroke:colors.accent,"stroke-width":2.5,"stroke-linecap":"round"}));
@@ -351,13 +518,27 @@ function makeConceptIllustration(concept, colors) {
       svg.append(svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":10,"font-family":"sans-serif","font-weight":800},"PARALLEL TREES → MAJORITY VOTE"));
     } else if (title.includes("MLP") || title.includes("Perceptron") || title.includes("Neural")) {
       const xs=[85,230,375,485], sizes=[3,5,5,2];
-      xs.forEach((x,layer)=>{sizes[layer].forEach((_,node)=>{const y=42+node*(100/(sizes[layer]-1||1));svg.append(svgElement("circle",{cx:x,cy:y,r:8,fill:layer===3?"#d15f7c":"#5877df",stroke:"#fff","stroke-width":2}))});});
-      for(let a=0;a<sizes[0];a++)for(let b=0;b<sizes[1];b++)svg.append(svgElement("line",{x1:93,y1:42+a*50,x2:222,y2:42+b*25,stroke:"#c5cfed","stroke-width:.8}));
-      ["INPUT","HIDDEN","HIDDEN","OUTPUT"].forEach((label,i)=>svg.append(svgElement("text",{x:xs[i],y:174,fill:colors.ink,"text-anchor":"middle","font-size:8,"font-family":"sans-serif","font-weight":800},label)));
+      xs.forEach((x,layer)=>{
+        for(let node=0;node<sizes[layer];node+=1){
+          const denominator=sizes[layer]-1||1;
+          const y=42+node*(100/denominator);
+          svg.append(svgElement("circle",{cx:x,cy:y,r:8,fill:layer===3?"#d15f7c":"#5877df",stroke:"#fff","stroke-width":2}));
+        }
+      });
+      for(let a=0;a<sizes[0];a+=1) {
+        for(let b=0;b<sizes[1];b+=1) {
+          svg.append(svgElement("line",{x1:93,y1:42+a*50,x2:222,y2:42+b*25,stroke:"#c5cfed","stroke-width":0.8}));
+        }
+      }
+      ["INPUT","HIDDEN","HIDDEN","OUTPUT"].forEach((label,i)=>svg.append(svgElement("text",{x:xs[i],y:174,fill:colors.ink,"text-anchor":"middle","font-size":8,"font-family":"sans-serif","font-weight":800},label)));
+    } else if (title === "Artificial Intelligence" || title === "Deep Learning") {
+      const labels = title === "Deep Learning" ? ["Input","Hidden layers","Representation","Output"] : ["Perceive","Reason","Learn","Act"];
+      labels.forEach((label,i)=>drawDiagramNode(svg,20+i*132,68,112,52,label,colors,{fill:i===2?colors.fill:"#fff",fontSize:9}));
+      svg.append(svgElement("path",{d:"M132 94h18m114 0h18m114 0h18",stroke:colors.accent,"stroke-width":2.5}));
     } else {
       const points = [[90,92],[280,45],[470,92]];
       [[0,1],[1,2],[0,2]].forEach(([a,b])=>svg.append(svgElement("path",{d:`M${points[a][0]} ${points[a][1]}L${points[b][0]} ${points[b][1]}`,stroke:colors.line,"stroke-width":3})));
-      points.forEach(([cx,cy],index)=>{svg.append(svgElement("circle",{cx,cy,r:30,fill:"#fff",stroke:colors.line,"stroke-width":3}),svgElement("text",{x:cx,y:cy+56,fill:colors.ink,"text-anchor":"middle","font-size:11,"font-family":"sans-serif","font-weight:700},[first,second,third][index]))});
+      points.forEach(([cx,cy],index)=>{svg.append(svgElement("circle",{cx,cy,r:30,fill:"#fff",stroke:colors.line,"stroke-width":3}),svgElement("text",{x:cx,y:cy+56,fill:colors.ink,"text-anchor":"middle","font-size":11,"font-family":"sans-serif","font-weight":700},[first,second,third][index]))});
     }
   } else if (concept[3] === "matrix") {
     if (concept[0] === "Confusion Matrix") {
@@ -375,18 +556,48 @@ function makeConceptIllustration(concept, colors) {
         svgElement("text", { x: 105, y: 130, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 700 }, "Actual −"),
       );
       cells.forEach((cell)=>{svg.append(svgElement("rect",{x:cell.x,y:cell.y,width:cell.w,height:cell.h,rx:7,fill:cell.fill,stroke:"#fff","stroke-width":2}),svgElement("text",{x:cell.x+cell.w/2,y:cell.y+25,fill:colors.ink,"text-anchor":"middle","font-size":16,"font-family":"sans-serif","font-weight":800},cell.value),svgElement("text",{x:cell.x+cell.w/2,y:cell.y+41,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},cell.label))});
+    } else if (concept[0] === "Collaborative Filtering") {
+      svg.append(svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"USER × ITEM INTERACTION MATRIX"));
+      for(let r=0;r<4;r+=1)for(let c=0;c<6;c+=1){const fill=(r+c)%3===0?"#5877df":(r+c)%3===1?"#d15f7c":"#edf0f5";svg.append(svgElement("rect",{x:95+c*62,y:42+r*28,width:52,height:20,rx:4,fill,opacity:fill=== "#edf0f5"?1:0.75}))}
+      svg.append(svgElement("path",{d:"M445 105l44-55m-10 0h10v10",fill:"none",stroke:"#39a07b","stroke-width":2}),svgElement("text",{x:487,y:48,fill:"#39a07b","text-anchor":"end","font-size":8,"font-family":"sans-serif","font-weight":800},"RECOMMEND"));
+    } else if (concept[0] === "Databases") {
+      [["USERS","id · name"],["ORDERS","id · user_id"],["RESULT","query output"]].forEach((table,i)=>drawDiagramNode(svg,25+i*180,62,150,62,`${table[0]}\n${table[1]}`,colors,{fill:i===2?colors.fill:"#fff",fontSize:10}));
+      svg.append(svgElement("path",{d:"M176 93h27m155-1h27",stroke:colors.accent,"stroke-width":2.5}),svgElement("text",{x:280,y:28,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"TABLES → QUERY → RESULTS"));
+    } else if (concept[0] === "Encoding Methods") {
+      drawDiagramNode(svg,25,62,130,58,"Red",colors,{fontSize:11});
+      ["[1,0,0]","[0,1,0]","[0,0,1]"].forEach((code,i)=>drawDiagramNode(svg,220+i*100,62,82,58,code,colors,{fill:i===0?colors.fill:"#fff",fontSize:9}));
+      svg.append(svgElement("path",{d:"M156 91h62",stroke:colors.accent,"stroke-width":3}),svgElement("text",{x:280,y:28,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"CATEGORICAL VALUE → ONE-HOT VECTOR"));
+    } else if (concept[0] === "Game Theory") {
+      [[220,55,"A","B"],[220,105,"C","D"]].forEach(([x,y,a,b])=>{svg.append(svgElement("rect",{x,y,width:120,height:42,rx:6,fill:"#fff",stroke:colors.line,"stroke-width":1.5}),svgElement("text",{x:x+60,y:y+26,fill:colors.ink,"text-anchor":"middle","font-size":10,"font-family":"sans-serif","font-weight":800},`${a} / ${b}`))});
+      svg.append(svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"PAYOFF MATRIX"));
+    } else if (concept[0] === "Linear Algebra") {
+      [[105,92],[230,92],[355,92],[480,92]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:i===3?24:18,fill:i===3?colors.fill:"#fff",stroke:colors.line,"stroke-width":2}),svgElement("text",{x,y:y+4,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},["v","M","Mv","y"][i])));
+      svg.append(svgElement("path",{d:"M124 92h88m37 0h88m37 0h88",stroke:colors.accent,"stroke-width":2}));
     } else {
       const labels=[first,second,third];
       labels.forEach((label,column)=>{svg.append(svgElement("text",{x:154+column*128,y:36,fill:colors.ink,"text-anchor":"middle","font-size":11,"font-family":"sans-serif","font-weight":700},label));for(let row=0;row<3;row++)svg.append(svgElement("rect",{x:108+column*128,y:51+row*33,width:92,height:24,rx:5,fill:(row+column)%2?"#fff":colors.fill,stroke:colors.line,"stroke-width":1.5}))});
     }
   } else if (concept[3] === "tree") {
     const title=concept[0];
-    if(title.includes("Decision Tree")||title==="Hierarchical Clustering"||title==="Searching Algorithms"||title.includes("Search")) {
+    if(title==="Causal Reasoning") {
+      drawDiagramNode(svg,30,58,150,58,"CONFOUNDER",colors,{fontSize:10});
+      drawDiagramNode(svg,205,58,150,58,"TREATMENT",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,380,58,150,58,"OUTCOME",colors,{fontSize:10});
+      svg.append(svgElement("path",{d:"M180 87h24m176-1h0M356 87h23",stroke:colors.accent,"stroke-width":2.5}),svgElement("path",{d:"M105 57L280 30l180 27",fill:"none",stroke:"#d15f7c","stroke-width":2,"stroke-dasharray":"5 4"}));
+    } else if(title==="Dependency Parsing") {
+      ["The","cat","sleeps"].forEach((word,i)=>drawDiagramNode(svg,55+i*160,105,120,42,word,colors,{fontSize:11}));
+      svg.append(svgElement("path",{d:"M115 104C115 62 275 62 275 104M275 104C275 62 435 62 435 104",fill:"none",stroke:colors.accent,"stroke-width":2}),svgElement("text",{x:275,y:28,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"ROOT VERB + SUBJECT / OBJECT DEPENDENCIES"));
+    } else if(title.includes("Adversarial Search")||title==="Searching Algorithms"||title==="Uninformed Search"||title.includes("Informed Search")) {
+      drawDiagramNode(svg,205,18,150,42,title.includes("Adversarial")?"MINIMAX":"SEARCH FRONTIER",colors,{fontSize:10});
+      svg.append(svgElement("path",{d:"M280 60v25M280 85H115v25m165-25h165v25",fill:"none",stroke:colors.line,"stroke-width":2.5}));
+      drawDiagramNode(svg,35,112,160,44,title.includes("Adversarial")?"Opponent move":"Dequeue state",colors,{fontSize:9});
+      drawDiagramNode(svg,365,112,160,44,title.includes("Adversarial")?"Our best move":"Goal / heuristic",colors,{fontSize:9});
+    } else if(title.includes("Decision Tree")||title==="Hierarchical Clustering"||title==="Searching Algorithms"||title.includes("Search")) {
       svg.append(svgElement("path",{d:"M280 64v28M280 92H116v24m164-24h164v24M116 116v20m164-20v20m164-20v20",fill:"none",stroke:colors.line,"stroke-width":3,"stroke-linecap":"round"}));
       drawDiagramNode(svg,188,22,184,42,title.includes("Decision")?"Feature X <= 0.5":"Search state",colors,{fontSize:11});
       drawDiagramNode(svg,36,116,160,42,title.includes("Decision")?"Leaf: Class A":"Unvisited branch",colors,{fontSize:10});
       drawDiagramNode(svg,364,116,160,42,title.includes("Decision")?"Leaf: Class B":"Goal / prune",colors,{fontSize:10});
-      svg.append(svgElement("text",{x:188,y:106,fill:"#39a07b","text-anchor":"middle","font-size:9,"font-family":"sans-serif","font-weight":800},"True"),svgElement("text",{x:372,y:106,fill:"#d15f7c","text-anchor":"middle","font-size:9,"font-family":"sans-serif","font-weight":800},"False"));
+      svg.append(svgElement("text",{x:188,y:106,fill:"#39a07b","text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"True"),svgElement("text",{x:372,y:106,fill:"#d15f7c","text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"False"));
     } else {
       svg.append(svgElement("path",{d:"M280 64v27M280 91H115v22m165-22h165v22",fill:"none",stroke:colors.line,"stroke-width":3,"stroke-linecap":"round"}));
       drawDiagramNode(svg,188,24,184,42,first,colors);
@@ -395,22 +606,60 @@ function makeConceptIllustration(concept, colors) {
     }
   } else if (concept[3] === "cycle") {
     const title=concept[0];
-    if(title.includes("Reinforcement")||title.includes("Q-Learning")||title.includes("Policy")) {
+    if(title==="Robotics") {
+      drawDiagramNode(svg,25,68,112,52,"SENSE",colors,{fontSize:10});
+      drawDiagramNode(svg,224,68,112,52,"PLAN",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,423,68,112,52,"ACTUATE",colors,{fontSize:10});
+      svg.append(
+        svgElement("path",{d:"M138 94h84m-8-7 8 7-8 7M337 94h84m-8-7 8 7-8 7",fill:"none",stroke:colors.accent,"stroke-width":3}),
+        svgElement("path",{d:"M423 130H137m10-8-10 8 10 8",fill:"none",stroke:"#39a07b","stroke-width":2,"stroke-dasharray":"5 4"}),
+        svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"PERCEPTION → PLANNING → CONTROL LOOP"),
+      );
+    } else if(title.includes("Reinforcement")||title.includes("Q-Learning")||title.includes("Policy")) {
       drawDiagramNode(svg,55,58,145,58,"AGENT",colors,{fontSize:12});
       drawDiagramNode(svg,360,58,145,58,"ENVIRONMENT",colors,{fill:colors.fill,fontSize:11});
       svg.append(
         svgElement("path",{d:"M202 75h155m-12-8 12 8-12 8",fill:"none",stroke:"#5877df","stroke-width":3,"stroke-linecap":"round"}),
         svgElement("path",{d:"M357 105H202m12-8-12 8 12 8",fill:"none",stroke:"#d15f7c","stroke-width":3,"stroke-linecap":"round"}),
-        svgElement("text",{x:280,y:62,fill:colors.ink,"text-anchor":"middle","font-size:9,"font-family":"sans-serif","font-weight":800},"ACTION"),
-        svgElement("text",{x:280,y:128,fill:colors.ink,"text-anchor":"middle","font-size:9,"font-family":"sans-serif","font-weight":800},"STATE + REWARD"),
+        svgElement("text",{x:280,y:62,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"ACTION"),
+        svgElement("text",{x:280,y:128,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"STATE + REWARD"),
       );
     } else if(title.includes("RNN")||title.includes("LSTM")||title.includes("GRU")||title.includes("Recurrent")) {
       ["xₜ₋₁","xₜ","xₜ₊₁"].forEach((x,i)=>{const cx=120+i*160;drawDiagramNode(svg,cx-55,69,110,52,`${x}\n→ hₜ`,colors,{fontSize:10});if(i<2)svg.append(svgElement("path",{d:`M${cx+57} 95h48m-8-7 8 7-8 7`,fill:"none",stroke:colors.accent,"stroke-width":2.5}))});
-      svg.append(svgElement("path",{d:"M174 55C250 25 330 25 422 55",fill:"none",stroke:"#39a07b","stroke-width":2,"stroke-dasharray":"5 4"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size:9,"font-family":"sans-serif","font-weight":800},"HIDDEN STATE LOOP"));
+      svg.append(svgElement("path",{d:"M174 55C250 25 330 25 422 55",fill:"none",stroke:"#39a07b","stroke-width":2,"stroke-dasharray":"5 4"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"HIDDEN STATE LOOP"));
     } else if(title.includes("Gradient")||title.includes("SGD")||title.includes("Batch")) {
-      svg.append(svgElement("path",{d:"M45 145H515",stroke:colors.ink,"stroke-width:1.5}),svgElement("path",{d:"M80 132C130 110 170 45 245 72S360 145 470 55",fill:"none",stroke:colors.accent,"stroke-width":3}));
+      svg.append(svgElement("path",{d:"M45 145H515",stroke:colors.ink,"stroke-width":1.5}),svgElement("path",{d:"M80 132C130 110 170 45 245 72S360 145 470 55",fill:"none",stroke:colors.accent,"stroke-width":3}));
       [[80,132],[170,45],[245,72],[360,145],[470,55]].forEach(([x,y],i)=>svg.append(svgElement("circle",{cx:x,cy:y,r:i===3?7:4,fill:i===3?"#39a07b":colors.accent,stroke:"#fff","stroke-width":2})));
-      svg.append(svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size:9,"font-family":"sans-serif","font-weight":800},"SAMPLE → ESTIMATE GRADIENT → UPDATE WEIGHTS"));
+      svg.append(svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"SAMPLE → ESTIMATE GRADIENT → UPDATE WEIGHTS"));
+    } else if(title==="GANs (Generative Adversarial Networks)") {
+      drawDiagramNode(svg,35,62,145,58,"GENERATOR",colors,{fontSize:11});
+      drawDiagramNode(svg,208,62,145,58,"FAKE / REAL",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,381,62,145,58,"DISCRIMINATOR",colors,{fontSize:10});
+      svg.append(svgElement("path",{d:"M181 91h25m173 0h25",stroke:colors.accent,"stroke-width":3}),svgElement("path",{d:"M380 120H180m12-8-12 8 12 8",stroke:"#d15f7c","stroke-width":2,"stroke-dasharray":"4 3"}));
+    } else if(title.includes("Evolutionary")||title.includes("Genetic")||title.includes("Population")) {
+      ["PARENTS","VARIATION","FITNESS","NEXT POPULATION"].forEach((label,i)=>drawDiagramNode(svg,20+i*132,68,112,52,label,colors,{fill:i===2?colors.fill:"#fff",fontSize:9}));
+      svg.append(svgElement("path",{d:"M132 94h18m114 0h18m114 0h18",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title==="Augmentation") {
+      drawDiagramNode(svg,35,64,130,58,"ORIGINAL",colors,{fontSize:10});
+      ["Flip","Crop","Rotate"].forEach((label,i)=>drawDiagramNode(svg,225+i*105,38+i*26,92,42,label,colors,{fill:i===1?colors.fill:"#fff",fontSize:9}));
+      svg.append(svgElement("path",{d:"M166 93h58m-10-8 10 8-10 8",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title==="Cross-Validation") {
+      for(let fold=0;fold<5;fold+=1){
+        svg.append(svgElement("rect",{x:55+fold*92,y:60,width:82,height:38,rx:6,fill:fold===2?colors.fill:"#fff",stroke:colors.line,"stroke-width":1.5}));
+        svg.append(svgElement("text",{x:96+fold*92,y:84,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},fold===2?"VALIDATE":"TRAIN"));
+      }
+      svg.append(svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"ROTATING FOLDS → AVERAGE SCORE"));
+    } else if(title==="Intelligent Systems") {
+      ["SENSE","REASON","DECIDE","ACT"].forEach((label,i)=>drawDiagramNode(svg,28+i*132,68,112,52,label,colors,{fill:i===1?colors.fill:"#fff",fontSize:10}));
+      svg.append(svgElement("path",{d:"M140 94h18m114 0h18m114 0h18",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title==="Batch Size and Epoch"||title==="Mini-Batch Gradient Descent") {
+      ["FULL DATA","BATCH 1","BATCH 2","UPDATE"].forEach((label,i)=>drawDiagramNode(svg,20+i*132,68,112,52,label,colors,{fill:i===3?colors.fill:"#fff",fontSize:9}));
+      svg.append(svgElement("path",{d:"M132 94h18m114 0h18m114 0h18",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title==="Temporal-Difference Learning"||title==="SARSA") {
+      drawDiagramNode(svg,35,62,120,58,"STATE Sₜ",colors,{fontSize:10});
+      drawDiagramNode(svg,220,62,120,58,"ACTION Aₜ",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,405,62,120,58,"Rₜ + γVₜ₊₁",colors,{fontSize:10});
+      svg.append(svgElement("path",{d:"M156 91h62m72 0h113",stroke:colors.accent,"stroke-width":3}),svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"TD TARGET"));
     } else {
       const positions=[[22,68],[207,26],[393,98]];
       svg.append(svgElement("path",{d:"M170 79 207 65m145 27 41 20M407 91 352 54M206 46 170 64",fill:"none",stroke:colors.line,"stroke-width":3,"stroke-linecap":"round"}));
@@ -418,29 +667,100 @@ function makeConceptIllustration(concept, colors) {
     }
   } else if (concept[3] === "tokens") {
     const title=concept[0];
-    const words=title.includes("NER")||title.includes("Named Entity")?["Paris","NOUN","LOC"]:["The","data","pipeline"];
-    words.forEach((word,index)=>{const w=index===1?70:62,x=35+index*82;svg.append(svgElement("rect",{x,y:48,width:w,height:38,rx:19,fill:index===1?colors.fill:"#fff",stroke:colors.line,"stroke-width":1.5}),svgElement("text",{x:x+w/2,y:72,fill:colors.ink,"text-anchor":"middle","font-size:11,"font-family":"sans-serif","font-weight:700},word),svgElement("text",{x:x+w/2,y:104,fill:colors.accent,"text-anchor":"middle","font-size:8,"font-family":"sans-serif","font-weight:800},["TEXT","TOKEN","TAG"][index]))});
+    const words=title.includes("NER")||title.includes("Named Entity")?["Paris","ORG","LOC"]:title==="POS Tagging"?["The","cat","sleeps"]:["The","data","pipeline"];
+    const tags=title==="POS Tagging"?["DET","NOUN","VERB"]:title.includes("NER")||title.includes("Named Entity")?["ENTITY","NAME","TYPE"]:["TEXT","SUBWORD","TOKEN"];
+    words.forEach((word,index)=>{const w=index===1?70:62,x=35+index*82;svg.append(svgElement("rect",{x,y:48,width:w,height:38,rx:19,fill:index===1?colors.fill:"#fff",stroke:colors.line,"stroke-width":1.5}),svgElement("text",{x:x+w/2,y:72,fill:colors.ink,"text-anchor":"middle","font-size":11,"font-family":"sans-serif","font-weight":700},word),svgElement("text",{x:x+w/2,y:104,fill:colors.accent,"text-anchor":"middle","font-size":8,"font-family":"sans-serif","font-weight":800},tags[index]))});
     svg.append(svgElement("path",{d:"M300 67h30m-8-7 8 7-8 7",stroke:colors.accent,"stroke-width":2.5,"stroke-linecap":"round"}));
     drawDiagramNode(svg,342,48,170,58,title.includes("Prompt")?"PROMPT + CONTEXT":"EMBEDDING / OUTPUT",colors,{fill:colors.fill,fontSize:10});
   } else if (concept[3] === "bayes") {
+    drawDiagramNode(svg,20,58,145,66,`${first}: 0.60`,colors,{fill:"#fff",fontSize:10});
+    drawDiagramNode(svg,207,58,145,66,`${second}: P(B|A)`,colors,{fill:colors.fill,fontSize:10});
+    drawDiagramNode(svg,395,58,145,66,`${third}: 0.72`,colors,{fill:"#fff",fontSize:10});
     svg.append(
-      svgElement("path", { d: "M166 92h53m122 0h53", stroke: colors.line, "stroke-width": 3, "stroke-linecap": "round" }),
-      svgElement("path", { d: "m211 84 9 8-9 8m123-16 9 8-9 8", fill: "none", stroke: colors.accent, "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      svgElement("path",{d:"M166 92h53m122 0h53",stroke:colors.line,"stroke-width":3,"stroke-linecap":"round"}),
+      svgElement("path",{d:"m211 84 9 8-9 8m123-16 9 8-9 8",fill:"none",stroke:colors.accent,"stroke-width":2.5,"stroke-linecap":"round","stroke-linejoin":"round"}),
+      svgElement("text",{x:280,y:26,fill:colors.ink,"text-anchor":"middle","font-size":12,"font-family":"serif","font-weight":800},"P(A|B) = P(B|A) · P(A) / P(B)"),
+      svgElement("text",{x:280,y:156,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":700},"PRIOR × LIKELIHOOD → NORMALIZED POSTERIOR"),
     );
-    drawDiagramNode(svg, 20, 59, 145, 64, first, colors);
-    drawDiagramNode(svg, 207, 59, 145, 64, second, colors, { fill: colors.fill });
-    drawDiagramNode(svg, 395, 59, 145, 64, third, colors);
   } else if (concept[3] === "compare") {
-    drawDiagramNode(svg, 30, 55, 205, 72, first, colors, { fill: "#fff" });
-    drawDiagramNode(svg, 325, 55, 205, 72, third, colors, { fill: colors.fill });
-    svg.append(svgElement("text", { x: 280, y: 99, fill: colors.accent, "text-anchor": "middle", "font-size": 15, "font-family": "sans-serif", "font-weight": 800 }, second));
+    if(concept[0].includes("Underfitting")||concept[0].includes("Overfitting")||concept[0].includes("Bias-Variance")) {
+      svg.append(svgElement("path",{d:"M70 145H520",stroke:colors.ink,"stroke-width":1.5}),svgElement("path",{d:"M90 55C170 100 240 138 320 90S430 62 500 48",fill:"none",stroke:"#5877df","stroke-width":3}),svgElement("path",{d:"M90 138C170 75 260 55 320 75S430 112 500 140",fill:"none",stroke:"#d15f7c","stroke-width":3,"stroke-dasharray":"6 4"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"MODEL COMPLEXITY → BIAS / VARIANCE"));
+    } else if(concept[0]==="Baseline") {
+      svg.append(svgElement("path",{d:"M70 145H520",stroke:colors.ink,"stroke-width":1.5}),svgElement("rect",{x:130,y:95,width:100,height:50,rx:6,fill:"#edf0f5",stroke:colors.line,"stroke-width":2}),svgElement("rect",{x:330,y:55,width:100,height:90,rx:6,fill:colors.fill,stroke:colors.accent,"stroke-width":2}),svgElement("text",{x:180,y:125,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"BASELINE"),svgElement("text",{x:380,y:105,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"NEW MODEL"));
+    } else if(concept[0]==="Binary Classification"||concept[0]==="Multiclass Classification") {
+      const labels=concept[0]==="Binary Classification"?["Class 0","Class 1"]:["Class A","Class B","Class C"];
+      labels.forEach((label,i)=>drawDiagramNode(svg,35+i*(concept[0]==="Binary Classification"?260:170),68,150,58,label,colors,{fill:i===1?colors.fill:"#fff",fontSize:10}));
+      svg.append(svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"DECISION SCORES → CLASS LABEL"));
+    } else if(concept[0]==="Evaluation Metrics") {
+      [["Precision","TP/(TP+FP)"],["Recall","TP/(TP+FN)"],["F1","2PR/(P+R)"]].forEach((metric,i)=>drawDiagramNode(svg,25+i*180,62,150,58,`${metric[0]}\n${metric[1]}`,colors,{fill:i===1?colors.fill:"#fff",fontSize:9}));
+    } else if(concept[0]==="LDA & QDA") {
+      svg.append(svgElement("ellipse",{cx:190,cy:92,rx:95,ry:48,fill:"#5877df",opacity:0.12,stroke:"#5877df","stroke-width":2}),svgElement("ellipse",{cx:370,cy:92,rx:95,ry:48,fill:"#d15f7c",opacity:0.12,stroke:"#d15f7c","stroke-width":2}),svgElement("path",{d:"M280 35v114",stroke:colors.ink,"stroke-width":2,"stroke-dasharray":"5 4"}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"SHARED COVARIANCE (LDA) / CLASS-SPECIFIC (QDA)"));
+    } else if(concept[0].includes("Normalization")||concept[0].includes("Regularization")) {
+      ["Raw values","Normalize / constrain","Stable model"].forEach((label,i)=>drawDiagramNode(svg,25+i*180,62,150,58,label,colors,{fill:i===1?colors.fill:"#fff",fontSize:10}));
+      svg.append(svgElement("path",{d:"M176 91h28m124 0h28",stroke:colors.accent,"stroke-width":3}));
+    } else if(concept[0]==="Semi-Supervised Learning") {
+      [[100,70,"#39a07b"],[170,115,"#5877df"],[260,70,"#9aa4b4"],[330,115,"#9aa4b4"],[420,70,"#d15f7c"]].forEach(([x,y,color])=>svg.append(svgElement("circle",{cx:x,cy:y,r:8,fill:color,stroke:"#fff","stroke-width":2})));
+      svg.append(svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"LABELED ANCHORS + UNLABELED DATA"));
+    } else if(concept[0]==="Training Set") {
+      drawDiagramNode(svg,55,62,150,58,"TRAINING ROWS",colors,{fontSize:10});
+      drawDiagramNode(svg,205,62,150,58,"FIT PARAMETERS",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,355,62,150,58,"LEARNED MODEL",colors,{fontSize:10});
+      svg.append(svgElement("path",{d:"M206 91h-1m150 0h-1",stroke:colors.accent,"stroke-width":3}));
+    } else if(concept[0]==="Training Set") {
+      drawDiagramNode(svg,55,62,150,58,"TRAINING ROWS",colors,{fontSize:10});
+      drawDiagramNode(svg,205,62,150,58,"FIT PARAMETERS",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,355,62,150,58,"LEARNED MODEL",colors,{fontSize:10});
+      svg.append(svgElement("path",{d:"M206 91h-1m150 0h-1",stroke:colors.accent,"stroke-width":3}));
+    } else if(concept[0].includes("Feature")||concept[0].includes("Class")||concept[0].includes("Imbalanced")) {
+      [85,190,295,400].forEach((x,i)=>{const h=[42,78,108,58][i];svg.append(svgElement("rect",{x:x,y:145-h,width:72,height:h,rx:5,fill:i===2?colors.accent:colors.line}),svgElement("text",{x:x+36,y:162,fill:colors.ink,"text-anchor":"middle","font-size":8,"font-family":"sans-serif","font-weight":700},["A","B","C","D"][i]),svg.append(svgElement("text",{x:x+36,y:138-h,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},["42","78","108","58"][i])))});
+      svg.append(svgElement("path",{d:"M70 145H520",stroke:colors.ink,"stroke-width":1.5}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"COMPARISON / DISTRIBUTION"));
+    } else {
+      drawDiagramNode(svg,30,55,205,72,first,colors,{fill:"#fff"});
+      drawDiagramNode(svg,325,55,205,72,third,colors,{fill:colors.fill});
+      svg.append(svgElement("text",{x:280,y:99,fill:colors.accent,"text-anchor":"middle","font-size":15,"font-family":"sans-serif","font-weight":800},second));
+    }
   } else {
-    drawDiagramNode(svg, 20, 58, 155, 64, first, colors);
-    drawDiagramNode(svg, 202, 58, 155, 64, second, colors, { fill: colors.fill });
-    drawDiagramNode(svg, 385, 58, 155, 64, third, colors);
-    svg.append(
-      svgElement("path", { d: "M176 90h24m-8-7 8 7-8 7m158-7h24m-8-7 8 7-8 7", fill: "none", stroke: colors.accent, "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round" }),
-    );
+    const title=concept[0];
+    if(title==="Cloud Computing") {
+      drawDiagramNode(svg,205,18,150,44,"CLOUD SERVICES",colors,{fill:colors.fill,fontSize:10});
+      ["USERS","COMPUTE","STORAGE","NETWORK"].forEach((label,i)=>{
+        const positions=[[55,110],[205,110],[355,110],[505,110]];
+        drawDiagramNode(svg,positions[i][0]-55,positions[i][1],110,52,label,colors,{fontSize:9});
+        svg.append(svgElement("path",{d:`M280 62L${positions[i][0]} ${positions[i][1] - 8}`,fill:"none",stroke:i===2?"#39a07b":colors.line,"stroke-width":1.5,"stroke-dasharray":"4 3"}));
+      });
+      svg.append(svgElement("text",{x:280,y:166,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"ON-DEMAND  ·  ELASTIC  ·  MANAGED"));
+    } else if(title==="Python for Machine Learning") {
+      ["NUMPY","PANDAS","SKLEARN","PYTORCH"].forEach((label,i)=>drawDiagramNode(svg,20+i*132,68,112,52,label,colors,{fill:i===2?colors.fill:"#fff",fontSize:9}));
+      svg.append(svgElement("path",{d:"M132 94h18m114 0h18m114 0h18",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title==="Training, Validation, and Testing Sets") {
+      ["TRAIN","VALIDATE","TEST"].forEach((label,i)=>drawDiagramNode(svg,35+i*180,68,140,58,label,colors,{fill:i===1?colors.fill:i===2?"#e2f4ec":"#e8edff",fontSize:10}));
+      svg.append(svgElement("path",{d:"M176 97h38m124 0h38",stroke:colors.accent,"stroke-width":3}));
+    } else if(title==="Algorithms"||title==="Problem Solving"||title==="Logic and Propositions") {
+      ["DEFINE","DECOMPOSE","EXECUTE","VERIFY"].forEach((label,i)=>drawDiagramNode(svg,20+i*132,68,112,52,label,colors,{fill:i===2?colors.fill:"#fff",fontSize:9}));
+      svg.append(svgElement("path",{d:"M132 94h18m114 0h18m114 0h18",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title==="Autoencoders"||title==="Dimensionality Reduction"||title==="Transfer Learning and Fine-Tuning"||title==="Fine-Tuning"||title==="Pre-Trained Models") {
+      ["INPUT","ENCODE / SOURCE","LATENT / TARGET","DECODE / OUTPUT"].forEach((label,i)=>drawDiagramNode(svg,15+i*138,68,118,52,label,colors,{fill:i===1||i===2?colors.fill:"#fff",fontSize:8}));
+      svg.append(svgElement("path",{d:"M133 94h18m120 0h18m120 0h18",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title==="Backpropagation"||title==="Batch Normalization"||title==="Generative AI"||title==="Natural Language Processing") {
+      ["INPUT","PROCESS","NORMALIZE / SAMPLE","OUTPUT"].forEach((label,i)=>drawDiagramNode(svg,15+i*138,68,118,52,label,colors,{fill:i===2?colors.fill:"#fff",fontSize:8}));
+      svg.append(svgElement("path",{d:"M133 94h18m120 0h18m120 0h18",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title==="Policy (Reinforcement Learning)"||title==="Validation Set") {
+      ["CANDIDATE","VALIDATE","SELECT","RE-EVALUATE"].forEach((label,i)=>drawDiagramNode(svg,15+i*138,68,118,52,label,colors,{fill:i===1?colors.fill:"#fff",fontSize:8}));
+      svg.append(svgElement("path",{d:"M133 94h18m120 0h18m120 0h18",stroke:colors.accent,"stroke-width":2.5}));
+    } else if(title.includes("Data")||title.includes("Pipeline")||title.includes("ETL")||title.includes("API")||title.includes("Development")||title.includes("Feature Engineering")||title.includes("Imputation")||title.includes("Encoding")) {
+      ["SOURCE","TRANSFORM","MODEL / OUTPUT"].forEach((label,i)=>drawDiagramNode(svg,22+i*188,62,150,58,label,colors,{fill:i===1?colors.fill:"#fff",fontSize:10}));
+      svg.append(svgElement("path",{d:"M174 91h34m-8-7 8 7-8 7m158-7h34m-8-7 8 7-8 7",fill:"none",stroke:colors.accent,"stroke-width":2.5,"stroke-linecap":"round","stroke-linejoin":"round"}));
+    } else if(title.includes("Learning")||title.includes("Supervised")||title.includes("Unsupervised")) {
+      drawDiagramNode(svg,22,62,150,58,"DATA",colors,{fontSize:11});
+      drawDiagramNode(svg,205,62,150,58,"LEARN MODEL",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,388,62,150,58,"PREDICT",colors,{fontSize:11});
+      svg.append(svgElement("path",{d:"M174 91h29m-8-7 8 7-8 7m160-7h29m-8-7 8 7-8 7",fill:"none",stroke:colors.accent,"stroke-width":2.5}));
+    } else {
+      drawDiagramNode(svg,20,58,155,64,first,colors);
+      drawDiagramNode(svg,202,58,155,64,second,colors,{fill:colors.fill});
+      drawDiagramNode(svg,385,58,155,64,third,colors);
+      svg.append(svgElement("path",{d:"M176 90h24m-8-7 8 7-8 7m158-7h24m-8-7 8 7-8 7",fill:"none",stroke:colors.accent,"stroke-width":2.5,"stroke-linecap":"round","stroke-linejoin":"round"}));
+    }
   }
   return svg;
 }
