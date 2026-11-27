@@ -15,6 +15,7 @@ const mimeTypes = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
 };
 
 function sendJson(response, status, value) {
@@ -226,8 +227,11 @@ async function handleApi(request, response, url) {
 
 async function serveStatic(response, pathname) {
   const requestedPath = pathname === "/" ? "/index.html" : decodeURIComponent(pathname);
-  const filePath = path.resolve(publicRoot, `.${requestedPath}`);
-  if (!filePath.startsWith(`${publicRoot}${path.sep}`)) {
+  const isCoverImage = requestedPath === "/cover.png";
+  const filePath = isCoverImage
+    ? path.join(root, "cover.png")
+    : path.resolve(publicRoot, `.${requestedPath}`);
+  if (!isCoverImage && !filePath.startsWith(`${publicRoot}${path.sep}`)) {
     response.writeHead(403);
     response.end("Forbidden");
     return;

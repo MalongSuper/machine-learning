@@ -1,8 +1,11 @@
-# machine-learning
+# Machine Learning Studio
 
-The Hands-On Machine Learning Simulator.
+An interactive introduction to machine learning with dataset exploration.
+Choose Supervised Learning, Unsupervised Learning, or Deep Learning to open a
+workspace with dataset selection on the left and a blank model workflow area on
+the right.
 
-## Run the dataset explorer
+## Run the app
 
 Requires Node.js 18 or later. From the project root:
 
@@ -10,9 +13,11 @@ Requires Node.js 18 or later. From the project root:
 npm run dev
 ```
 
-Open the URL printed by the server (by default, <http://localhost:3000>). You can
-upload a CSV, try any CSV in `datasets/`, page through 20 rows at a time, review
-dataset dimensions and missing values, and mark a target column.
+Open the URL printed by the server (by default, <http://localhost:3000>). The
+menu introduces machine learning and its goal of generalization, then lets you
+choose a learning type. In a workspace, upload a CSV, try any CSV in `datasets/`,
+page through 20 rows at a time, review dataset dimensions and missing values,
+and mark a target column.
 
 Hugging Face imports accept a public dataset ID such as
 `cornell-movie-dialogs-corpus`; the explorer uses the first available split and

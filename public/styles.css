@@ -123,9 +123,48 @@ td { padding: 9px 11px; color: #4d5a70; border-bottom: 1px solid #f0f2f6; font-s
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 [hidden] { display: none !important; }
 
+.cover { display: grid; place-items: center; margin: 24px 0 0; overflow: hidden; border-radius: 14px; background: #e3e5e9; }
+.cover img { display: block; width: 100%; max-height: min(54vw, 490px); object-fit: contain; }
+.menu-intro { padding: 31px 0 20px; }
+.menu-intro h1 { font-size: 27px; }
+.menu-intro .intro-copy { max-width: 720px; line-height: 1.65; }
+.learning-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.learning-card { min-height: 158px; display: flex; align-items: flex-start; gap: 14px; padding: 20px 17px; color: var(--navy); text-align: left; border: 1px solid var(--line); border-radius: 11px; background: #fff; box-shadow: 0 3px 12px rgba(29, 47, 82, .025); cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.learning-card:hover { transform: translateY(-2px); border-color: #bac6f8; box-shadow: 0 8px 22px rgba(29, 47, 82, .08); }
+.learning-card:focus-visible, .button:focus-visible { outline: 3px solid rgba(70, 103, 232, .35); outline-offset: 2px; }
+.learning-number { width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 9px; font-size: 11px; font-weight: 800; }
+.supervised-card .learning-number { color: #d8486c; background: #fff0f3; }
+.unsupervised-card .learning-number { color: #168a9d; background: #e9f8fa; }
+.deep-card .learning-number { color: #9a6bd2; background: #f5effd; }
+.learning-card-content { display: flex; flex: 1; flex-direction: column; gap: 8px; padding-top: 2px; }
+.learning-title { color: #25334b; font: 700 14px "Manrope", sans-serif; }
+.learning-description { color: #8490a4; font-size: 11px; line-height: 1.55; }
+.learning-arrow { margin: 2px 0 0 auto; color: #7f8da4; font-size: 17px; }
+.learning-screen { padding-top: 29px; }
+.learning-screen-heading { display: flex; align-items: center; gap: 21px; margin-bottom: 20px; }
+.learning-screen-heading .button { flex: 0 0 auto; }
+.learning-screen-heading .eyebrow { margin-bottom: 5px; }
+.learning-screen-heading h1 { margin: 0; font-size: 23px; }
+.learning-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); align-items: start; gap: 18px; }
+.dataset-column { min-width: 0; }
+.learning-layout .source-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; }
+.learning-layout .source-card { min-width: 0; min-height: auto; }
+.learning-layout .external-card { grid-column: auto; }
+.workflow-panel { min-width: 0; min-height: 590px; padding: 18px; border: 1px solid var(--line); border-radius: 11px; background: #fff; box-shadow: 0 3px 12px rgba(29, 47, 82, .025); }
+.workflow-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.workflow-heading .eyebrow { margin-bottom: 5px; }
+.workflow-heading h2 { margin: 0; color: #25334b; font: 700 14px "Manrope", sans-serif; }
+.workflow-status { padding: 6px 9px; color: #738098; border-radius: 6px; background: #f5f7fa; font-size: 10px; }
+.workflow-canvas { min-height: 520px; }
+
 @media (max-width: 900px) {
   .source-grid { grid-template-columns: 1fr 1fr; }
   .external-card { grid-column: span 2; }
+  .learning-options { grid-template-columns: 1fr; }
+  .learning-card { min-height: 112px; }
+  .learning-layout { grid-template-columns: 1fr; }
+  .workflow-panel { min-height: 360px; }
+  .workflow-canvas { min-height: 290px; }
 }
 @media (max-width: 620px) {
   .app-shell { padding: 0 17px 24px; }
@@ -149,4 +188,16 @@ td { padding: 9px 11px; color: #4d5a70; border-bottom: 1px solid #f0f2f6; font-s
   .dataset-heading .button { padding: 0 9px; font-size: 10px; }
   .footer { gap: 10px; }
   .footer span:last-child { text-align: right; }
+  .cover { margin-top: 17px; border-radius: 10px; }
+  .cover img { max-height: 68vw; }
+  .menu-intro { padding: 25px 0 17px; }
+  .menu-intro h1 { font-size: 23px; }
+  .learning-card { min-height: 105px; padding: 16px 14px; }
+  .learning-screen { padding-top: 23px; }
+  .learning-screen-heading { align-items: flex-start; flex-direction: column-reverse; gap: 14px; }
+  .learning-screen-heading h1 { font-size: 21px; }
+  .learning-layout .catalog-form { grid-template-columns: 1fr auto; }
+  .learning-layout .catalog-form #provider-select { grid-column: 1 / -1; }
+  .workflow-panel { min-height: 300px; padding: 14px; }
+  .workflow-canvas { min-height: 230px; }
 }

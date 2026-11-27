@@ -2,6 +2,10 @@ const pageSize = 20;
 const missingMarkers = new Set(["", "na", "n/a", "null", "none", "nan", "undefined"]);
 
 const elements = {
+  menuScreen: document.querySelector("#menu-screen"),
+  learningScreen: document.querySelector("#learning-screen"),
+  learningTitle: document.querySelector("#learning-title"),
+  backToMenu: document.querySelector("#back-to-menu"),
   fileInput: document.querySelector("#file-input"),
   sampleSelect: document.querySelector("#sample-select"),
   sampleLoad: document.querySelector("#sample-load"),
@@ -269,6 +273,26 @@ function renderDataset(name, csv, note = "") {
   elements.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function enterLearningMode(type) {
+  dataset = null;
+  elements.workspace.hidden = true;
+  elements.learningTitle.textContent = type;
+  elements.menuScreen.hidden = true;
+  elements.learningScreen.hidden = false;
+  clearNotice();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function returnToMenu() {
+  dataset = null;
+  elements.workspace.hidden = true;
+  elements.fileInput.value = "";
+  clearNotice();
+  elements.learningScreen.hidden = true;
+  elements.menuScreen.hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 async function loadSample(name) {
   if (!name) {
     showNotice("Choose one of the sample datasets first.", "error");
@@ -381,11 +405,18 @@ elements.nextPage.addEventListener("click", () => {
   }
 });
 
+document.querySelectorAll("[data-learning-type]").forEach((button) => {
+  button.addEventListener("click", () => enterLearningMode(button.dataset.learningType));
+});
+
+elements.backToMenu.addEventListener("click", returnToMenu);
+
 document.querySelector("#clear-dataset").addEventListener("click", () => {
   dataset = null;
   elements.workspace.hidden = true;
+  elements.fileInput.value = "";
   clearNotice();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  elements.sampleSelect.focus();
 });
 
 loadSamples().catch((error) => showNotice(error.message, "error"));
