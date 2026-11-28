@@ -39,7 +39,10 @@ const elements = {
   filterColumn: document.querySelector("#filter-column"),
   filterOperation: document.querySelector("#filter-operation"),
   filterValueLabel: document.querySelector("#filter-value-label"),
-  filterValue: document.querySelector("#filter-value"),
+  filterNumberControls: document.querySelector("#filter-number-controls"),
+  filterNumberValue: document.querySelector("#filter-number-value"),
+  filterRangeHint: document.querySelector("#filter-range-hint"),
+  filterTextValue: document.querySelector("#filter-text-value"),
   applyFilter: document.querySelector("#apply-filter"),
   clearFilter: document.querySelector("#clear-filter"),
   filterResult: document.querySelector("#filter-result"),
@@ -52,11 +55,15 @@ const elements = {
   chartRecommendation: document.querySelector("#chart-recommendation"),
   chartLimitEnabled: document.querySelector("#chart-limit-enabled"),
   chartSampleCount: document.querySelector("#chart-sample-count"),
+  scoreColumn: document.querySelector("#score-column"),
+  scoreSummaryGrid: document.querySelector("#score-summary-grid"),
+  scoreEmpty: document.querySelector("#score-empty"),
 };
 
 let dataset = null;
 let currentPage = 0;
 let selectedTarget = "";
+let selectedScoreColumn = "";
 let concepts = [];
 let expandedConcept = "";
 let filteredRows = null;
@@ -1105,10 +1112,27 @@ function populateExplorerControls() {
   if (dataset.columns.length > 1) elements.chartY.selectedIndex = 1;
 
   const stats = summarize();
-  const numericColumns = stats.columnStats.filter((column) => column.type === "Numeric").length;
-  if (numericColumns >= 2) {
+  const numericColumns = stats.columnStats.filter((column) => column.type === "Numeric").map((column) => column.name);
+  elements.scoreColumn.replaceChildren();
+  for (const column of numericColumns) {
+    const option = document.createElement("option");
+    option.value = column;
+    option.textContent = column;
+    elements.scoreColumn.append(option);
+  }
+  if (numericColumns.includes(selectedScoreColumn)) {
+    elements.scoreColumn.value = selectedScoreColumn;
+  } else {
+    selectedScoreColumn = numericColumns[0] || "";
+    elements.scoreColumn.value = selectedScoreColumn;
+  }
+  elements.scoreColumn.disabled = !numericColumns.length;
+  elements.scoreEmpty.hidden = Boolean(numericColumns.length);
+
+  updateFilterValueVisibility();
+  if (numericColumns.length >= 2) {
     elements.chartRecommendation.textContent = "Recommended: Scatter Plot or Line Chart for numeric relationships.";
-  } else if (numericColumns === 1) {
+  } else if (numericColumns.length === 1) {
     elements.chartRecommendation.textContent = "Recommended: Histogram or Box Plot for numeric distribution.";
   } else {
     elements.chartRecommendation.textContent = "Recommended: Bar or Pie Chart for category frequencies.";
@@ -1153,11 +1177,60 @@ function renderPage() {
   }
 
   const visibleEnd = Math.min(start + pageRows.length, rows.length);
-  elements.pageCaption.textContent = `Showing rows ${(start + 1).toLocaleString()}–${visibleEnd.toLocaleString()} of ${rows.length.toLocaleString()}${filteredRows ? " (filtered)" : ""}`;
+  elements.pageCaption.textContent = rows.length
+    ? `Showing rows ${(start + 1).toLocaleString()}–${visibleEnd.toLocaleString()} of ${rows.length.toLocaleString()}${filteredRows ? " (filtered)" : ""}`
+    : "No rows match the filter.";
   elements.pageIndicator.textContent = `Page ${currentPage + 1} of ${pageCount}`;
   elements.previousPage.disabled = currentPage === 0;
   elements.nextPage.disabled = currentPage >= pageCount - 1;
+  renderScore();
   persistActiveDatasetState();
+}
+
+function renderScore() {
+  elements.scoreSummaryGrid.replaceChildren();
+  if (!dataset || !selectedScoreColumn) {
+    elements.scoreSummaryGrid.hidden = true;
+    elements.scoreEmpty.hidden = false;
+    return;
+  }
+  const columnIndex = dataset.columns.indexOf(selectedScoreColumn);
+  const values = (filteredRows || dataset.rows)
+    .map((row) => row[columnIndex])
+    .filter((value) => !isMissing(value))
+    .map(Number)
+    .filter(Number.isFinite);
+  if (!values.length) {
+    elements.scoreSummaryGrid.hidden = true;
+    elements.scoreEmpty.hidden = false;
+    return;
+  }
+  elements.scoreSummaryGrid.hidden = false;
+  elements.scoreEmpty.hidden = true;
+  const sum = values.reduce((total, value) => total + value, 0);
+  let minimum = Infinity;
+  let maximum = -Infinity;
+  values.forEach((value) => {
+    minimum = Math.min(minimum, value);
+    maximum = Math.max(maximum, value);
+  });
+  const stats = [
+    ["Samples", values.length],
+    ["Minimum", minimum],
+    ["Maximum", maximum],
+    ["Average", sum / values.length],
+    ["Sum", sum],
+  ];
+  for (const [label, value] of stats) {
+    const card = document.createElement("article");
+    card.className = "score-summary-card";
+    const name = document.createElement("span");
+    name.textContent = label;
+    const number = document.createElement("strong");
+    number.textContent = Number(value).toLocaleString(undefined, { maximumFractionDigits: 3 });
+    card.append(name, number);
+    elements.scoreSummaryGrid.append(card);
+  }
 }
 
 function renderDataset(name, csv, note = "") {
@@ -1165,10 +1238,13 @@ function renderDataset(name, csv, note = "") {
   dataset = parsed;
   currentPage = 0;
   selectedTarget = "";
+  selectedScoreColumn = "";
   filteredRows = null;
+  elements.filterOperation.value = "all";
+  elements.filterNumberValue.value = "";
+  elements.filterTextValue.replaceChildren();
   sourceDatasets[activeSource] = { dataset, name, note, selectedTarget, currentPage, filteredRows };
   elements.filterResult.textContent = "";
-  elements.filterValue.value = "";
   elements.datasetName.textContent = name;
   elements.workspace.hidden = false;
   elements.importNote.textContent = note;
@@ -1205,6 +1281,11 @@ function persistActiveDatasetState() {
     currentPage,
     filteredRows,
     filterResult: elements.filterResult.textContent,
+    selectedScoreColumn,
+    filterColumn: elements.filterColumn.value,
+    filterOperation: elements.filterOperation.value,
+    filterNumberValue: elements.filterNumberValue.value,
+    filterTextValue: elements.filterTextValue.value,
   };
 }
 
@@ -1231,6 +1312,7 @@ function activateDatasetSource(source) {
   }
   dataset = saved.dataset;
   selectedTarget = saved.selectedTarget;
+  selectedScoreColumn = saved.selectedScoreColumn || "";
   currentPage = saved.currentPage;
   filteredRows = saved.filteredRows;
   elements.datasetName.textContent = saved.name;
@@ -1242,11 +1324,17 @@ function activateDatasetSource(source) {
   renderQuality(summarize());
   renderTargetOptions();
   populateExplorerControls();
+  if (dataset.columns.includes(saved.filterColumn)) elements.filterColumn.value = saved.filterColumn;
+  elements.filterOperation.value = saved.filterOperation || "all";
+  elements.filterNumberValue.value = saved.filterNumberValue || "";
+  updateFilterValueVisibility();
+  if (saved.filterTextValue) elements.filterTextValue.value = saved.filterTextValue;
   renderPage();
 }
 
 function enterLearningMode(type) {
   persistActiveDatasetState();
+  elements.learningScreen.dataset.mode = "simulator";
   dataset = null;
   filteredRows = null;
   elements.workspace.hidden = true;
@@ -1272,6 +1360,7 @@ function showPage(page) {
   elements.introductionScreen.hidden = page !== "introduction";
   elements.simulatorScreen.hidden = page !== "simulator";
   if (page === "data-explorer") {
+    elements.learningScreen.dataset.mode = "data-explorer";
     elements.learningScreen.hidden = false;
     elements.learningTitle.textContent = "Data Explorer";
     activateDatasetSource(activeSource);
@@ -1411,12 +1500,64 @@ elements.customCreate.addEventListener("click", () => {
 });
 
 function updateFilterValueVisibility() {
-  const operation = elements.filterOperation.value;
-  elements.filterValueLabel.hidden = ["sum", "average", "count", "unique"].includes(operation);
-  if (operation === "sum" || operation === "average") elements.filterValue.placeholder = "Optional: no value needed";
+  if (!dataset) {
+    elements.filterValueLabel.hidden = true;
+    return;
+  }
+  const columnIndex = dataset.columns.indexOf(elements.filterColumn.value);
+  const values = dataset.rows.map((row) => row[columnIndex]);
+  const numeric = classifyColumn(values) === "Numeric";
+  const all = elements.filterOperation.value === "all";
+  const numericOperations = ["greater", "less", "greater-equal", "less-equal"];
+
+  for (const option of elements.filterOperation.options) {
+    if (numericOperations.includes(option.value)) option.disabled = !numeric;
+  }
+  if (!numeric && numericOperations.includes(elements.filterOperation.value)) {
+    elements.filterOperation.value = "equal";
+  }
+
+  elements.filterValueLabel.hidden = all;
+  elements.filterNumberControls.hidden = all || !numeric;
+  elements.filterTextValue.hidden = all || numeric;
+  if (numeric) {
+    const numbers = values.filter((value) => !isMissing(value)).map(Number).filter(Number.isFinite);
+    if (numbers.length) {
+      let minimum = Infinity;
+      let maximum = -Infinity;
+      numbers.forEach((value) => {
+        minimum = Math.min(minimum, value);
+        maximum = Math.max(maximum, value);
+      });
+      elements.filterRangeHint.textContent = `Min ${minimum.toLocaleString()} · Max ${maximum.toLocaleString()}`;
+      elements.filterNumberValue.min = String(minimum);
+      elements.filterNumberValue.max = String(maximum);
+    } else {
+      elements.filterRangeHint.textContent = "No numeric values";
+      elements.filterNumberValue.removeAttribute("min");
+      elements.filterNumberValue.removeAttribute("max");
+    }
+    return;
+  }
+
+  const selected = elements.filterTextValue.value;
+  const labels = [...new Set(values.filter((value) => !isMissing(value)))].sort((a, b) => a.localeCompare(b));
+  elements.filterTextValue.replaceChildren();
+  const placeholder = document.createElement("option");
+  placeholder.value = "";
+  placeholder.textContent = labels.length ? "Select a label" : "No labels available";
+  elements.filterTextValue.append(placeholder);
+  for (const label of labels) {
+    const option = document.createElement("option");
+    option.value = label;
+    option.textContent = label;
+    elements.filterTextValue.append(option);
+  }
+  if (labels.includes(selected)) elements.filterTextValue.value = selected;
 }
 
 elements.filterOperation.addEventListener("change", updateFilterValueVisibility);
+elements.filterColumn.addEventListener("change", updateFilterValueVisibility);
 updateFilterValueVisibility();
 
 function updateChartSampleInput() {
@@ -1437,43 +1578,36 @@ elements.applyFilter.addEventListener("click", () => {
   }
   const columnIndex = dataset.columns.indexOf(elements.filterColumn.value);
   const operation = elements.filterOperation.value;
-  const values = dataset.rows.map((row) => row[columnIndex]);
-  const numeric = values.filter((value) => value !== "" && Number.isFinite(Number(value))).map(Number);
-
-  if (operation === "sum" || operation === "average" || operation === "count") {
-    const sum = numeric.reduce((total, value) => total + value, 0);
-    const count = operation === "count" ? values.filter((value) => !isMissing(value)).length : numeric.length;
-    const result = operation === "sum"
-      ? sum
-      : operation === "average"
-        ? (numeric.length ? sum / numeric.length : 0)
-        : count;
-    elements.filterResult.textContent = `${elements.filterColumn.value}: ${operation} = ${typeof result === "number" ? result.toLocaleString(undefined, { maximumFractionDigits: 4 }) : result}`;
-    return;
-  }
-
-  if (operation === "unique") {
-    const unique = [...new Set(values.filter((value) => !isMissing(value)))];
-    elements.filterResult.textContent = `${unique.length} unique label${unique.length === 1 ? "" : "s"}: ${unique.slice(0, 12).join(", ")}${unique.length > 12 ? "…" : ""}`;
-    filteredRows = dataset.rows.filter((row) => !isMissing(row[columnIndex]));
+  if (operation === "all") {
+    filteredRows = null;
     currentPage = 0;
+    elements.filterResult.textContent = "Showing all rows.";
     renderPage();
     return;
   }
 
-  const query = elements.filterValue.value.trim().toLowerCase();
-  if (!query) {
-    showNotice("Enter a value to filter by.", "error");
+  const isNumeric = classifyColumn(dataset.rows.map((row) => row[columnIndex])) === "Numeric";
+  const query = isNumeric ? elements.filterNumberValue.value : elements.filterTextValue.value;
+  if (query === "") {
+    showNotice(isNumeric ? "Enter a number to filter by." : "Choose a label to filter by.", "error");
+    return;
+  }
+  const threshold = isNumeric ? Number(query) : null;
+  if (isNumeric && !Number.isFinite(threshold)) {
+    showNotice("Enter a valid number to filter by.", "error");
     return;
   }
   filteredRows = dataset.rows.filter((row) => {
     const value = row[columnIndex];
-    if (operation === "contains") return String(value).toLowerCase().includes(query);
-    if (operation === "equals") return String(value).toLowerCase() === query;
+    if (isMissing(value)) return false;
+    if (!isNumeric) return operation === "equal" && value === query;
     const number = Number(value);
-    const threshold = Number(query);
-    if (!Number.isFinite(number) || !Number.isFinite(threshold)) return false;
-    return operation === "minimum" ? number >= threshold : number <= threshold;
+    if (!Number.isFinite(number)) return false;
+    if (operation === "greater") return number > threshold;
+    if (operation === "less") return number < threshold;
+    if (operation === "greater-equal") return number >= threshold;
+    if (operation === "less-equal") return number <= threshold;
+    return operation === "equal" && number === threshold;
   });
   currentPage = 0;
   elements.filterResult.textContent = `${filteredRows.length.toLocaleString()} matching row${filteredRows.length === 1 ? "" : "s"}`;
@@ -1483,9 +1617,18 @@ elements.applyFilter.addEventListener("click", () => {
 elements.clearFilter.addEventListener("click", () => {
   filteredRows = null;
   currentPage = 0;
-  elements.filterValue.value = "";
+  elements.filterOperation.value = "all";
+  elements.filterNumberValue.value = "";
+  elements.filterTextValue.value = "";
+  updateFilterValueVisibility();
   elements.filterResult.textContent = "";
   if (dataset) renderPage();
+});
+
+elements.scoreColumn.addEventListener("change", () => {
+  selectedScoreColumn = elements.scoreColumn.value;
+  renderScore();
+  persistActiveDatasetState();
 });
 
 function drawChartAxes(maxValue) {

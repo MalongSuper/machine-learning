@@ -7,11 +7,14 @@ data analysis, and model simulation. ML Key Concepts collects key machine learni
 concepts in an alphabetized, searchable flashcard list with explanations and
 SVG illustrations. The Data Explorer accepts custom data, CSV uploads, Kaggle,
 and Hugging Face datasets, with 10-row table paging, column quality, filtering,
-and JavaScript-rendered visualizations. Each source tab retains its loaded dataset;
+and JavaScript-rendered visualizations. Filters support numeric comparisons and
+unique-label selection for text columns; the table is followed by numeric score
+summaries. Each source tab retains its loaded dataset;
 custom data starts with 20 editable sample rows, and charts can limit plots to
 100 samples by default (up to 1,000). The flashcard content lives in
 `public/concepts.json`, and Simulator offers Supervised Learning, Unsupervised Learning, and Deep Learning
-workspaces.
+workspaces. Simulator keeps dataset selection and preview separate from the
+Data Explorer's filtering, quality, score, and visualization tools.
 
 ## Run the app
 

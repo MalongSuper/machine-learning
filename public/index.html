@@ -282,39 +282,41 @@
                 </label>
               </section>
 
-              <section class="filter-panel" aria-label="Filter dataset rows">
+              <section class="filter-panel" data-explorer-only aria-label="Filter dataset rows">
                 <div class="section-heading">
                   <div>
                     <h3>Filter data</h3>
-                    <p>Filter rows or summarize values from a selected column.</p>
+                    <p>Choose an operation and column to filter the table.</p>
                   </div>
                   <span class="filter-icon" aria-hidden="true">⌕</span>
                 </div>
                 <div class="explorer-controls">
                   <label>
+                    <span>Operation</span>
+                    <select id="filter-operation">
+                      <option value="all">All</option>
+                      <option value="greater">Greater than</option>
+                      <option value="less">Less than</option>
+                      <option value="greater-equal">Greater than or equal to</option>
+                      <option value="less-equal">Less than or equal to</option>
+                      <option value="equal">Equal to</option>
+                    </select>
+                  </label>
+                  <label>
                     <span>Column</span>
                     <select id="filter-column"></select>
                   </label>
-                  <label>
-                    <span>Operation</span>
-                    <select id="filter-operation">
-                      <option value="contains">Contains text</option>
-                      <option value="equals">Equals</option>
-                      <option value="minimum">Numeric minimum</option>
-                      <option value="maximum">Numeric maximum</option>
-                      <option value="sum">Sum</option>
-                      <option value="average">Average</option>
-                      <option value="count">Count</option>
-                      <option value="unique">Unique labels</option>
-                    </select>
-                  </label>
-                  <label id="filter-value-label">
+                  <label id="filter-value-label" class="filter-value-field">
                     <span>Value</span>
-                    <input id="filter-value" type="text" placeholder="Enter a filter value">
+                    <span id="filter-number-controls" class="filter-number-controls">
+                      <input id="filter-number-value" type="number" step="any" aria-label="Numeric filter value">
+                      <small id="filter-range-hint"></small>
+                    </span>
+                    <select id="filter-text-value" hidden aria-label="Text filter value"></select>
                   </label>
                   <div class="filter-actions">
                     <button id="apply-filter" class="button button-primary" type="button">Apply filter</button>
-                    <button id="clear-filter" class="button button-quiet" type="button">Clear</button>
+                    <button id="clear-filter" class="button button-quiet" type="button">Show all rows</button>
                   </div>
                   <p id="filter-result" class="filter-result" aria-live="polite"></p>
                 </div>
@@ -340,7 +342,22 @@
                 </div>
               </section>
 
-              <section class="quality-panel">
+              <section class="score-panel" data-explorer-only aria-label="Score summary">
+                <div class="section-heading">
+                  <div>
+                    <h3>Score</h3>
+                    <p>Numeric summary for the current table rows.</p>
+                  </div>
+                  <label class="score-column-select">
+                    <span>Score column</span>
+                    <select id="score-column"></select>
+                  </label>
+                </div>
+                <div id="score-summary-grid" class="score-summary-grid"></div>
+                <p id="score-empty" class="score-empty" hidden>No numeric values are available for this column.</p>
+              </section>
+
+              <section class="quality-panel" data-explorer-only>
                 <div class="section-heading">
                   <div>
                     <h3>Column quality</h3>
@@ -363,7 +380,7 @@
                 </div>
               </section>
 
-              <section class="chart-panel visualization-panel" aria-label="Data visualization">
+              <section class="chart-panel visualization-panel" data-explorer-only aria-label="Data visualization">
                 <div class="chart-heading">
                   <div>
                     <h3>Visualization</h3>
