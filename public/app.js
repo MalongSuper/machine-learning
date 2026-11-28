@@ -416,7 +416,19 @@ function makeConceptIllustration(concept, colors) {
     );
   } else if (concept[3] === "plot") {
     const title = concept[0];
-    if (title === "ROC-AUC Curve") {
+    if (title === "Kernel Functions (Soft Margin and RBF)") {
+      svg.append(
+        svgElement("rect",{x:70,y:28,width:420,height:128,rx:8,fill:"#fff",opacity:0.7,stroke:colors.line}),
+        svgElement("ellipse",{cx:280,cy:92,rx:126,ry:58,fill:"none",stroke:"#5877df","stroke-width":2.5,"stroke-dasharray":"6 4"}),
+      );
+      [[155,72,"#5877df"],[185,112,"#5877df"],[230,55,"#5877df"],[375,72,"#d15f7c"],[405,112,"#d15f7c"],[355,125,"#d15f7c"]].forEach(([x,y,color])=>svg.append(svgElement("circle",{cx:x,cy:y,r:7,fill:color,stroke:"#fff","stroke-width":2})));
+      svg.append(
+        svgElement("circle",{cx:310,cy:55,r:9,fill:"none",stroke:"#17243b","stroke-width":2}),
+        svgElement("circle",{cx:310,cy:129,r:9,fill:"none",stroke:"#17243b","stroke-width":2}),
+        svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"RBF SIMILARITY + SOFT-MARGIN VIOLATIONS"),
+        svgElement("text",{x:280,y:174,fill:colors.ink,"text-anchor":"middle","font-size":8,"font-family":"sans-serif","font-weight":800},"C trade-off"),
+      );
+    } else if (title === "ROC-AUC Curve") {
       svg.append(
         svgElement("path", { d: "M72 28V145H520", fill: "none", stroke: colors.ink, "stroke-width": 1.5 }),
         svgElement("path", { d: "M72 145L520 28", fill: "none", stroke: "#9da8ba", "stroke-width": 1.5, "stroke-dasharray": "5 5" }),
@@ -471,7 +483,27 @@ function makeConceptIllustration(concept, colors) {
     }
   } else if (concept[3] === "network") {
     const title = concept[0];
-    if (title === "Networking") {
+    if (title === "Bootstrapping (Bagging)") {
+      [55, 230, 405].forEach((x, i) => {
+        drawDiagramNode(svg, x - 55, 46, 110, 42, `Bootstrap ${i + 1}`, colors, { fill: i === 1 ? colors.fill : "#fff", fontSize: 9 });
+        drawDiagramNode(svg, x - 55, 118, 110, 42, `Learner ${i + 1}`, colors, { fontSize: 9 });
+        svg.append(svgElement("path", { d: `M${x} 88v28m-7-8 7 8 7-8`, fill: "none", stroke: colors.accent, "stroke-width": 2.5 }));
+      });
+      svg.append(svgElement("path", { d: "M55 160c75 12 375 12 350 0", fill: "none", stroke: colors.line, "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
+      drawDiagramNode(svg, 205, 156, 150, 42, "Aggregate vote", colors, { fill: "#fff", fontSize: 10 });
+      svg.append(svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "SAMPLE WITH REPLACEMENT → TRAIN INDEPENDENTLY"));
+    } else if (title === "Independent Component Analysis (ICA)") {
+      [["MIXED A", "#5877df"], ["MIXED B", "#d15f7c"]].forEach(([label, color], i) => {
+        svg.append(svgElement("path", { d: i === 0 ? "M35 72c35-30 70 30 105 0s70 30 105 0" : "M35 116c35-18 70 18 105 0s70 18 105 0", fill: "none", stroke: color, "stroke-width": 3 }));
+        svg.append(svgElement("text", { x: 140, y: i === 0 ? 42 : 145, fill: colors.ink, "text-anchor": "middle", "font-size": 8, "font-family": "sans-serif", "font-weight": 800 }, label));
+      });
+      svg.append(svgElement("path", { d: "M260 94h60m-10-8 10 8-10 8", fill: "none", stroke: colors.accent, "stroke-width": 3 }));
+      [ "#5877df", "#d15f7c"].forEach((color, i) => {
+        const y = i === 0 ? 72 : 116;
+        svg.append(svgElement("path", { d: i === 0 ? "M340 72c25-28 50 28 75 0s50-28 75 0" : "M340 116c25 0 50 0 75 0s50 0 75 0", fill: "none", stroke: color, "stroke-width": 3 }));
+      });
+      svg.append(svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "MIXED OBSERVATIONS → STATISTICALLY INDEPENDENT SOURCES"));
+    } else if (title === "Networking") {
       drawDiagramNode(svg, 25, 72, 110, 52, "CLIENT", colors, { fontSize: 10 });
       drawDiagramNode(svg, 225, 72, 110, 52, "ROUTERS", colors, { fill: colors.fill, fontSize: 10 });
       drawDiagramNode(svg, 425, 72, 110, 52, "SERVER", colors, { fontSize: 10 });
@@ -579,7 +611,15 @@ function makeConceptIllustration(concept, colors) {
     }
   } else if (concept[3] === "tree") {
     const title=concept[0];
-    if(title==="Causal Reasoning") {
+    if(title==="Iterative Dichotomiser 3 (ID3, Entropy, Information Gain)") {
+      svg.append(svgElement("path",{d:"M280 64v34M280 98H120v22m160-22h160v22",fill:"none",stroke:colors.line,"stroke-width":3,"stroke-linecap":"round"}));
+      drawDiagramNode(svg,190,22,180,42,"Choose highest gain",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,40,120,160,44,"Entropy: low",colors,{fontSize:10});
+      drawDiagramNode(svg,360,120,160,44,"Entropy: lower",colors,{fontSize:10});
+      svg.append(svgElement("line",{x1:120,y1:120,x2:120,y2:164,stroke:"#39a07b","stroke-width":2}),svgElement("line",{x1:440,y1:120,x2:440,y2:164,stroke:"#d15f7c","stroke-width":2}));
+      svg.append(svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"ID3: SPLIT ON INFORMATION GAIN"));
+      svg.append(svgElement("text",{x:280,y:174,fill:colors.ink,"text-anchor":"middle","font-size":8,"font-family":"sans-serif","font-weight":800},"Gain = Entropy(parent) − weighted Entropy(children)"));
+    } else if(title==="Causal Reasoning") {
       drawDiagramNode(svg,30,58,150,58,"CONFOUNDER",colors,{fontSize:10});
       drawDiagramNode(svg,205,58,150,58,"TREATMENT",colors,{fill:colors.fill,fontSize:10});
       drawDiagramNode(svg,380,58,150,58,"OUTCOME",colors,{fontSize:10});
@@ -606,7 +646,17 @@ function makeConceptIllustration(concept, colors) {
     }
   } else if (concept[3] === "cycle") {
     const title=concept[0];
-    if(title==="Robotics") {
+    if(title==="Agentic AI (AI Agents)") {
+      drawDiagramNode(svg,25,68,112,52,"GOAL",colors,{fontSize:10});
+      drawDiagramNode(svg,224,68,112,52,"PLAN",colors,{fill:colors.fill,fontSize:10});
+      drawDiagramNode(svg,423,68,112,52,"USE TOOLS",colors,{fontSize:10});
+      svg.append(
+        svgElement("path",{d:"M138 94h84m-8-7 8 7-8 7M337 94h84m-8-7 8 7-8 7",fill:"none",stroke:colors.accent,"stroke-width":3}),
+        svgElement("path",{d:"M423 130H137m10-8-10 8 10 8",fill:"none",stroke:"#39a07b","stroke-width":2,"stroke-dasharray":"5 4"}),
+        svgElement("text",{x:280,y:22,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"PERCEIVE → PLAN → ACT → OBSERVE → REVISE"),
+        svgElement("text",{x:280,y:152,fill:"#39a07b","text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"FEEDBACK LOOP"),
+      );
+    } else if(title==="Robotics") {
       drawDiagramNode(svg,25,68,112,52,"SENSE",colors,{fontSize:10});
       drawDiagramNode(svg,224,68,112,52,"PLAN",colors,{fill:colors.fill,fontSize:10});
       drawDiagramNode(svg,423,68,112,52,"ACTUATE",colors,{fontSize:10});
