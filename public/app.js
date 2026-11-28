@@ -7,7 +7,6 @@ const elements = {
   simulatorScreen: document.querySelector("#simulator-screen"),
   learningScreen: document.querySelector("#learning-screen"),
   learningTitle: document.querySelector("#learning-title"),
-  sidebarLinks: document.querySelectorAll("[data-sidebar-page]"),
   backToMenu: document.querySelector("#back-to-menu"),
   fileInput: document.querySelector("#file-input"),
   sampleSelect: document.querySelector("#sample-select"),
@@ -33,6 +32,9 @@ const elements = {
   conceptSearch: document.querySelector("#concept-search"),
   conceptStatus: document.querySelector("#concept-status"),
   conceptList: document.querySelector("#concept-list"),
+  conceptBrowser: document.querySelector("#concept-browser"),
+  conceptDetail: document.querySelector("#concept-detail"),
+  conceptCategories: document.querySelector("#concept-categories"),
   customColumns: document.querySelector("#custom-columns"),
   customSamples: document.querySelector("#custom-samples"),
   customCreate: document.querySelector("#custom-create"),
@@ -65,10 +67,20 @@ let currentPage = 0;
 let selectedTarget = "";
 let selectedScoreColumn = "";
 let concepts = [];
-let expandedConcept = "";
 let filteredRows = null;
 let activeSource = "custom";
+let activeConceptCategory = "";
+let selectedConcept = null;
 const sourceDatasets = { custom: null, upload: null, catalog: null };
+const conceptPalettes = {
+  "Foundations": { background: "#f0f3ff", fill: "#e8edff", line: "#a9b9f4", ink: "#405fc8", accent: "#5877df" },
+  "Statistics & Probability": { background: "#f4f6ff", fill: "#e8edff", line: "#a9b9f4", ink: "#405fc8", accent: "#5877df" },
+  "Artificial Intelligence": { background: "#f5f1fc", fill: "#eee5f9", line: "#c5a9e3", ink: "#7752a0", accent: "#8e62bd" },
+  "Data Analytics": { background: "#eef9f4", fill: "#e2f4ec", line: "#9bcfb9", ink: "#287858", accent: "#39a07b" },
+  "Machine Learning": { background: "#fff4f6", fill: "#ffe8ed", line: "#e8a8b7", ink: "#a3455c", accent: "#d15f7c" },
+  "Deep Learning": { background: "#f5f1fc", fill: "#eee5f9", line: "#c5a9e3", ink: "#7752a0", accent: "#8e62bd" },
+  "Natural Language Processing": { background: "#fff7eb", fill: "#fff0d9", line: "#e8c68d", ink: "#986d27", accent: "#ce963d" },
+};
 
 function showNotice(message, kind = "success") {
   elements.notice.textContent = message;
@@ -847,11 +859,12 @@ function makeConceptIllustration(concept, colors) {
 function renderConcepts() {
   const query = elements.conceptSearch.value.trim().toLocaleLowerCase();
   const matches = concepts.filter((concept) =>
+    concept[1] === activeConceptCategory &&
     concept.slice(0, 3).join(" ").toLocaleLowerCase().includes(query),
   );
   elements.conceptStatus.textContent = query
-    ? `${matches.length} of ${concepts.length} concepts`
-    : `${concepts.length} concepts · alphabetical order`;
+    ? `${matches.length} matching concepts`
+    : `${matches.length} concepts · alphabetical order`;
   elements.conceptList.replaceChildren();
 
   if (!matches.length) {
@@ -862,52 +875,126 @@ function renderConcepts() {
     return;
   }
 
-  const palette = {
-    "Foundations": { background: "#f0f3ff", fill: "#e8edff", line: "#a9b9f4", ink: "#405fc8", accent: "#5877df" },
-    "Statistics & Probability": { background: "#f4f6ff", fill: "#e8edff", line: "#a9b9f4", ink: "#405fc8", accent: "#5877df" },
-    "Artificial Intelligence": { background: "#f5f1fc", fill: "#eee5f9", line: "#c5a9e3", ink: "#7752a0", accent: "#8e62bd" },
-    "Data Analytics": { background: "#eef9f4", fill: "#e2f4ec", line: "#9bcfb9", ink: "#287858", accent: "#39a07b" },
-    "Machine Learning": { background: "#fff4f6", fill: "#ffe8ed", line: "#e8a8b7", ink: "#a3455c", accent: "#d15f7c" },
-    "Deep Learning": { background: "#f5f1fc", fill: "#eee5f9", line: "#c5a9e3", ink: "#7752a0", accent: "#8e62bd" },
-    "Natural Language Processing": { background: "#fff7eb", fill: "#fff0d9", line: "#e8c68d", ink: "#986d27", accent: "#ce963d" },
-  };
-
   matches.forEach((concept) => {
-    const index = concepts.indexOf(concept);
-    const detailsId = `concept-details-${index}`;
-    const card = document.createElement("article");
-    card.className = "flashcard";
-    if (expandedConcept === concept[0]) card.classList.add("expanded");
     const button = document.createElement("button");
-    button.className = "flashcard-toggle";
+    button.className = "flashcard flashcard-toggle";
     button.type = "button";
     button.dataset.conceptTitle = concept[0];
-    button.setAttribute("aria-expanded", String(expandedConcept === concept[0]));
-    button.setAttribute("aria-controls", detailsId);
+    button.setAttribute("aria-label", `Read about ${concept[0]}`);
 
+    const copy = document.createElement("span");
+    copy.className = "flashcard-copy";
     const title = document.createElement("span");
     title.className = "flashcard-title";
     title.textContent = concept[0];
     const meta = document.createElement("span");
     meta.className = "flashcard-meta";
     meta.textContent = concept[1];
+    copy.append(title);
     const icon = document.createElement("span");
     icon.className = "flashcard-icon";
     icon.setAttribute("aria-hidden", "true");
-    icon.textContent = expandedConcept === concept[0] ? "−" : "+";
-    button.append(title, meta, icon);
-
-    const details = document.createElement("div");
-    details.className = "flashcard-details";
-    details.id = detailsId;
-    details.hidden = expandedConcept !== concept[0];
-    details.append(makeConceptIllustration(concept, palette[concept[1]]));
-    const description = document.createElement("p");
-    description.textContent = concept[2];
-    details.append(description);
-    card.append(button, details);
-    elements.conceptList.append(card);
+    icon.textContent = "→";
+    button.append(copy, meta, icon);
+    elements.conceptList.append(button);
   });
+}
+
+function renderConceptDetail(concept) {
+  const article = elements.conceptDetail;
+  article.replaceChildren();
+
+  const back = document.createElement("button");
+  back.className = "button button-quiet concept-back";
+  back.type = "button";
+  back.textContent = "← Back to concepts";
+  back.addEventListener("click", closeConceptDetail);
+
+  const heading = document.createElement("header");
+  heading.className = "concept-article-heading";
+  const category = document.createElement("p");
+  category.className = "eyebrow";
+  category.textContent = concept[1];
+  const title = document.createElement("h2");
+  title.textContent = concept[0];
+  heading.append(category, title);
+
+  const illustration = makeConceptIllustration(concept, conceptPalettes[concept[1]]);
+  illustration.classList.add("concept-detail-illustration");
+
+  const overview = document.createElement("section");
+  overview.className = "concept-article-section";
+  const overviewTitle = document.createElement("h3");
+  overviewTitle.textContent = "Overview";
+  const description = document.createElement("p");
+  description.textContent = concept[2];
+  overview.append(overviewTitle, description);
+
+  const guide = document.createElement("section");
+  guide.className = "concept-article-section";
+  const guideTitle = document.createElement("h3");
+  guideTitle.textContent = "In the illustration";
+  const guideList = document.createElement("ul");
+  concept[4].forEach((label) => {
+    const item = document.createElement("li");
+    item.textContent = label;
+    guideList.append(item);
+  });
+  guide.append(guideTitle, guideList);
+
+  article.append(back, heading, illustration, overview, guide);
+}
+
+function openConceptDetail(concept) {
+  selectedConcept = concept;
+  renderConceptDetail(concept);
+  elements.conceptBrowser.hidden = true;
+  elements.conceptDetail.hidden = false;
+  elements.conceptDetail.querySelector(".concept-back").focus();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function closeConceptDetail() {
+  elements.conceptDetail.hidden = true;
+  elements.conceptBrowser.hidden = false;
+  const card = [...elements.conceptList.querySelectorAll(".flashcard-toggle")]
+    .find((button) => button.dataset.conceptTitle === selectedConcept?.[0]);
+  card?.focus();
+}
+
+function renderConceptCategories() {
+  const categories = [...new Set(concepts.map((concept) => concept[1]))]
+    .sort((left, right) => left.localeCompare(right, "en", { sensitivity: "base" }));
+  if (!categories.includes(activeConceptCategory)) {
+    activeConceptCategory = categories.includes("Machine Learning")
+      ? "Machine Learning"
+      : categories[0] || "";
+  }
+  elements.conceptCategories.replaceChildren();
+  categories.forEach((category) => {
+    const button = document.createElement("button");
+    const selected = category === activeConceptCategory;
+    button.className = `concept-category${selected ? " active" : ""}`;
+    button.type = "button";
+    button.dataset.conceptCategory = category;
+    button.setAttribute("aria-pressed", String(selected));
+    button.textContent = category;
+    elements.conceptCategories.append(button);
+  });
+  renderConcepts();
+}
+
+function setConceptCategory(category) {
+  if (!concepts.some((concept) => concept[1] === category)) return;
+  activeConceptCategory = category;
+  elements.conceptCategories.querySelectorAll("[data-concept-category]").forEach((button) => {
+    const selected = button.dataset.conceptCategory === category;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  elements.conceptDetail.hidden = true;
+  elements.conceptBrowser.hidden = false;
+  renderConcepts();
 }
 
 async function loadConcepts() {
@@ -922,7 +1009,7 @@ async function loadConcepts() {
     throw new Error("The concept flashcard data is incomplete or invalid.");
   }
   concepts = data.slice().sort((left, right) => left[0].localeCompare(right[0], "en", { sensitivity: "base" }));
-  renderConcepts();
+  renderConceptCategories();
 }
 
 function isMissing(value) {
@@ -1259,18 +1346,6 @@ function renderDataset(name, csv, note = "") {
   elements.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function updateSidebar(page) {
-  elements.sidebarLinks.forEach((link) => {
-    const isActive = link.dataset.sidebarPage === page;
-    link.classList.toggle("active", isActive);
-    if (isActive) {
-      link.setAttribute("aria-current", "page");
-    } else {
-      link.removeAttribute("aria-current");
-    }
-  });
-}
-
 function persistActiveDatasetState() {
   if (!dataset) return;
   sourceDatasets[activeSource] = {
@@ -1343,7 +1418,6 @@ function enterLearningMode(type) {
   elements.introductionScreen.hidden = true;
   elements.simulatorScreen.hidden = true;
   elements.learningScreen.hidden = false;
-  updateSidebar("simulator");
   clearNotice();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1359,13 +1433,14 @@ function showPage(page) {
   elements.homeScreen.hidden = page !== "home";
   elements.introductionScreen.hidden = page !== "introduction";
   elements.simulatorScreen.hidden = page !== "simulator";
+  elements.conceptDetail.hidden = true;
+  elements.conceptBrowser.hidden = false;
   if (page === "data-explorer") {
     elements.learningScreen.dataset.mode = "data-explorer";
     elements.learningScreen.hidden = false;
     elements.learningTitle.textContent = "Data Explorer";
     activateDatasetSource(activeSource);
   }
-  updateSidebar(page);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1868,23 +1943,24 @@ document.querySelectorAll("[data-learning-type]").forEach((button) => {
 });
 
 document.querySelectorAll("[data-page]").forEach((button) => {
-  button.addEventListener("click", () => showPage(button.dataset.page));
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+    showPage(button.dataset.page);
+  });
 });
 
 elements.conceptSearch.addEventListener("input", renderConcepts);
 
+elements.conceptCategories.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-concept-category]");
+  if (button) setConceptCategory(button.dataset.conceptCategory);
+});
+
 elements.conceptList.addEventListener("click", (event) => {
   const button = event.target.closest(".flashcard-toggle");
   if (!button) return;
-  const activeTitle = button.dataset.conceptTitle;
-  expandedConcept = expandedConcept === activeTitle ? "" : activeTitle;
-  renderConcepts();
-  for (const toggle of elements.conceptList.querySelectorAll(".flashcard-toggle")) {
-    if (toggle.dataset.conceptTitle === activeTitle) {
-      toggle.focus();
-      break;
-    }
-  }
+  const concept = concepts.find((item) => item[0] === button.dataset.conceptTitle);
+  if (concept) openConceptDetail(concept);
 });
 
 elements.backToMenu.addEventListener("click", () => showPage("simulator"));

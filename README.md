@@ -1,12 +1,14 @@
 # Machine Learning Studio
 
 An interactive introduction to machine learning with dataset exploration.
-Use the left navigation to visit Home, ML Key Concepts, Data Explorer, and Simulator. Home
-includes the Machine Learning Studio cover and shortcuts to concept learning,
-data analysis, and model simulation. ML Key Concepts collects key machine learning
-concepts in an alphabetized, searchable flashcard list with explanations and
-SVG illustrations. The Data Explorer accepts custom data, CSV uploads, Kaggle,
-and Hugging Face datasets, with 10-row table paging, column quality, filtering,
+The home screen includes the Machine Learning Studio cover and shortcuts to
+concept learning, data analysis, and model simulation. ML Key Concepts provides
+a separate filter for every unique concept tag: Artificial Intelligence, Data
+Analytics, Deep Learning, Foundations, Machine Learning, Natural Language
+Processing, and Statistics & Probability. Opening a flashcard shows an article
+with an explanation and SVG illustration. The Data Explorer accepts custom
+data, CSV uploads, Kaggle, and Hugging Face datasets,
+with 10-row table paging, column quality, filtering,
 and JavaScript-rendered visualizations. Filters support numeric comparisons and
 unique-label selection for text columns; the table is followed by numeric score
 summaries. Each source tab retains its loaded dataset;

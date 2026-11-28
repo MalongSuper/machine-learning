@@ -10,50 +10,21 @@
   <body>
     <main class="app-shell">
       <header class="topbar">
-        <a class="brand" href="/" aria-label="ML Studio home">
+        <a class="brand" href="/" data-page="home" aria-label="Machine Learning Studio home">
           <span class="brand-mark" aria-hidden="true">M</span>
-          <span>ML Studio</span>
+          <span>Machine Learning Studio</span>
         </a>
         <span class="topbar-note"><span class="status-dot"></span> Learn by exploring</span>
       </header>
 
       <div class="app-layout">
-        <aside class="sidebar" aria-label="Main navigation">
-          <p class="sidebar-label">EXPLORE</p>
-          <nav class="sidebar-nav" aria-label="Explore pages">
-            <button class="sidebar-link active" type="button" data-page="home" data-sidebar-page="home" aria-current="page">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 9 7-6 7 6v8a1 1 0 0 1-1 1h-4v-5H8v5H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Home</span>
-            </button>
-            <button class="sidebar-link" type="button" data-page="introduction" data-sidebar-page="introduction">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3.5h8.5A2.5 2.5 0 0 1 15 6v10.5H6A2 2 0 0 1 4 14.5zM4 14.5a2 2 0 0 1 2-2h9m-8-5h5m-5 3h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>ML Key Concepts</span>
-            </button>
-            <button class="sidebar-link" type="button" data-page="data-explorer" data-sidebar-page="data-explorer">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 8h14M7 8v8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-              <span>Data Explorer</span>
-            </button>
-            <button class="sidebar-link" type="button" data-page="simulator" data-sidebar-page="simulator">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16V9h4v7m3 0V4h4v12m3 0v-5h-2m-13 7h15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span>Simulator</span>
-            </button>
-          </nav>
-          <p class="sidebar-note">Learn machine learning by exploring concepts and data.</p>
-        </aside>
-
         <div class="page-content">
           <section id="home-screen" class="home-screen page-screen" aria-labelledby="home-title">
+            <h1 id="home-title" class="menu-welcome">Welcome to Machine Learning Studio</h1>
             <figure class="cover">
               <img src="/cover.png" alt="Machine learning map showing supervised and unsupervised learning">
             </figure>
-
-            <section class="intro menu-intro">
-              <div>
-                <p class="eyebrow">WELCOME TO ML STUDIO</p>
-                <h1 id="home-title">Machine Learning Studio</h1>
-                <p class="intro-copy">Explore the ideas behind machine learning, understand your data, and try out popular model workflows.</p>
-              </div>
-            </section>
+            <p class="menu-description">Explore the ideas behind machine learning, understand your data, and try out popular model workflows.</p>
 
             <section class="home-cards" aria-label="Explore Machine Learning Studio">
               <button class="home-card" type="button" data-page="introduction">
@@ -102,22 +73,28 @@
           </section>
 
           <section id="introduction-screen" class="page-screen" hidden aria-labelledby="introduction-title">
-            <div class="page-heading">
-              <p class="eyebrow">THE BUILDING BLOCKS</p>
-              <h1 id="introduction-title">ML Key Concepts</h1>
-              <p class="page-lede">Explore the foundations, methods, and tools behind machine learning. Open a flashcard to reveal a concise explanation and a visual guide.</p>
-            </div>
-            <section class="concept-browser" aria-label="Machine learning concept flashcards">
-              <div class="concept-toolbar">
-                <label class="concept-search">
-                  <span class="visually-hidden">Search concepts</span>
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m13 13 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-                  <input id="concept-search" type="search" placeholder="Search concepts…" autocomplete="off">
-                </label>
-                <p id="concept-status" class="concept-status" role="status" aria-live="polite">Loading concepts…</p>
+            <div class="concept-layout">
+              <aside class="concept-sidebar" aria-label="Concept categories">
+                <p class="eyebrow">THE BUILDING BLOCKS</p>
+                <h1 id="introduction-title">ML Key Concepts</h1>
+                <p class="page-lede">Explore the foundations, methods, and tools behind machine learning. Open a flashcard to reveal a concise explanation and a visual guide.</p>
+                <nav id="concept-categories" class="concept-categories" aria-label="Filter concepts by tag"></nav>
+              </aside>
+              <div class="concept-main">
+                <section id="concept-browser" class="concept-browser" aria-label="Machine learning concept flashcards">
+                  <div class="concept-toolbar">
+                    <label class="concept-search">
+                      <span class="visually-hidden">Search concepts</span>
+                      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m13 13 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                      <input id="concept-search" type="search" placeholder="Search concepts…" autocomplete="off">
+                    </label>
+                    <p id="concept-status" class="concept-status" role="status" aria-live="polite">Loading concepts…</p>
+                  </div>
+                  <div id="concept-list" class="concept-list"></div>
+                </section>
+                <article id="concept-detail" class="concept-detail" hidden></article>
               </div>
-              <div id="concept-list" class="concept-list"></div>
-            </section>
+            </div>
           </section>
 
           <section id="simulator-screen" class="page-screen simulator-screen" aria-labelledby="simulator-title" hidden>
@@ -421,7 +398,6 @@
         </div>
           </section>
 
-          <footer class="footer"><span>ML Studio</span><span>Explore concepts, analyze data, and try simulations.</span></footer>
         </div>
       </div>
     </main>
