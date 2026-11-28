@@ -1,12 +1,16 @@
 # Machine Learning Studio
 
 An interactive introduction to machine learning with dataset exploration.
-Use the left navigation to visit Home, Introduction, and Simulator. Home
+Use the left navigation to visit Home, ML Key Concepts, Data Explorer, and Simulator. Home
 includes the Machine Learning Studio cover and shortcuts to concept learning,
-data analysis, and model simulation. Introduction collects key machine learning
+data analysis, and model simulation. ML Key Concepts collects key machine learning
 concepts in an alphabetized, searchable flashcard list with explanations and
-SVG illustrations. The flashcard content lives in `public/concepts.json`, and
-Simulator offers Supervised Learning, Unsupervised Learning, and Deep Learning
+SVG illustrations. The Data Explorer accepts custom data, CSV uploads, Kaggle,
+and Hugging Face datasets, with 10-row table paging, column quality, filtering,
+and JavaScript-rendered visualizations. Each source tab retains its loaded dataset;
+custom data starts with 20 editable sample rows, and charts can limit plots to
+100 samples by default (up to 1,000). The flashcard content lives in
+`public/concepts.json`, and Simulator offers Supervised Learning, Unsupervised Learning, and Deep Learning
 workspaces.
 
 ## Run the app

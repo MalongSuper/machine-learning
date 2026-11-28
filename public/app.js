@@ -1,4 +1,4 @@
-const pageSize = 20;
+const pageSize = 10;
 const missingMarkers = new Set(["", "na", "n/a", "null", "none", "nan", "undefined"]);
 
 const elements = {
@@ -33,6 +33,25 @@ const elements = {
   conceptSearch: document.querySelector("#concept-search"),
   conceptStatus: document.querySelector("#concept-status"),
   conceptList: document.querySelector("#concept-list"),
+  customColumns: document.querySelector("#custom-columns"),
+  customSamples: document.querySelector("#custom-samples"),
+  customCreate: document.querySelector("#custom-create"),
+  filterColumn: document.querySelector("#filter-column"),
+  filterOperation: document.querySelector("#filter-operation"),
+  filterValueLabel: document.querySelector("#filter-value-label"),
+  filterValue: document.querySelector("#filter-value"),
+  applyFilter: document.querySelector("#apply-filter"),
+  clearFilter: document.querySelector("#clear-filter"),
+  filterResult: document.querySelector("#filter-result"),
+  chartType: document.querySelector("#chart-type"),
+  chartX: document.querySelector("#chart-x"),
+  chartY: document.querySelector("#chart-y"),
+  renderChart: document.querySelector("#render-chart"),
+  chartStatus: document.querySelector("#chart-status"),
+  chartCanvas: document.querySelector("#chart-canvas"),
+  chartRecommendation: document.querySelector("#chart-recommendation"),
+  chartLimitEnabled: document.querySelector("#chart-limit-enabled"),
+  chartSampleCount: document.querySelector("#chart-sample-count"),
 };
 
 let dataset = null;
@@ -40,6 +59,9 @@ let currentPage = 0;
 let selectedTarget = "";
 let concepts = [];
 let expandedConcept = "";
+let filteredRows = null;
+let activeSource = "custom";
+const sourceDatasets = { custom: null, upload: null, catalog: null };
 
 function showNotice(message, kind = "success") {
   elements.notice.textContent = message;
@@ -1070,11 +1092,41 @@ function renderTargetOptions() {
   }
 }
 
+function populateExplorerControls() {
+  [elements.filterColumn, elements.chartX, elements.chartY].forEach((select) => select.replaceChildren());
+  for (const column of dataset.columns) {
+    [elements.filterColumn, elements.chartX, elements.chartY].forEach((select) => {
+      const option = document.createElement("option");
+      option.value = column;
+      option.textContent = column;
+      select.append(option);
+    });
+  }
+  if (dataset.columns.length > 1) elements.chartY.selectedIndex = 1;
+
+  const stats = summarize();
+  const numericColumns = stats.columnStats.filter((column) => column.type === "Numeric").length;
+  if (numericColumns >= 2) {
+    elements.chartRecommendation.textContent = "Recommended: Scatter Plot or Line Chart for numeric relationships.";
+  } else if (numericColumns === 1) {
+    elements.chartRecommendation.textContent = "Recommended: Histogram or Box Plot for numeric distribution.";
+  } else {
+    elements.chartRecommendation.textContent = "Recommended: Bar or Pie Chart for category frequencies.";
+  }
+  clearChart();
+}
+
+function clearChart() {
+  elements.chartCanvas.replaceChildren();
+  elements.chartStatus.textContent = "Choose columns, then draw the chart.";
+}
+
 function renderPage() {
-  const pageCount = Math.max(1, Math.ceil(dataset.rows.length / pageSize));
+  const rows = filteredRows || dataset.rows;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   currentPage = Math.min(currentPage, pageCount - 1);
   const start = currentPage * pageSize;
-  const pageRows = dataset.rows.slice(start, start + pageSize);
+  const pageRows = rows.slice(start, start + pageSize);
   const headerRow = document.createElement("tr");
 
   for (const column of dataset.columns) {
@@ -1100,11 +1152,12 @@ function renderPage() {
     elements.dataBody.append(row);
   }
 
-  const visibleEnd = Math.min(start + pageRows.length, dataset.rows.length);
-  elements.pageCaption.textContent = `Showing rows ${(start + 1).toLocaleString()}–${visibleEnd.toLocaleString()} of ${dataset.rows.length.toLocaleString()}`;
+  const visibleEnd = Math.min(start + pageRows.length, rows.length);
+  elements.pageCaption.textContent = `Showing rows ${(start + 1).toLocaleString()}–${visibleEnd.toLocaleString()} of ${rows.length.toLocaleString()}${filteredRows ? " (filtered)" : ""}`;
   elements.pageIndicator.textContent = `Page ${currentPage + 1} of ${pageCount}`;
   elements.previousPage.disabled = currentPage === 0;
   elements.nextPage.disabled = currentPage >= pageCount - 1;
+  persistActiveDatasetState();
 }
 
 function renderDataset(name, csv, note = "") {
@@ -1112,6 +1165,10 @@ function renderDataset(name, csv, note = "") {
   dataset = parsed;
   currentPage = 0;
   selectedTarget = "";
+  filteredRows = null;
+  sourceDatasets[activeSource] = { dataset, name, note, selectedTarget, currentPage, filteredRows };
+  elements.filterResult.textContent = "";
+  elements.filterValue.value = "";
   elements.datasetName.textContent = name;
   elements.workspace.hidden = false;
   elements.importNote.textContent = note;
@@ -1120,6 +1177,7 @@ function renderDataset(name, csv, note = "") {
   renderSummary(stats);
   renderQuality(stats);
   renderTargetOptions();
+  populateExplorerControls();
   renderPage();
   clearNotice();
   elements.workspace.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1137,8 +1195,60 @@ function updateSidebar(page) {
   });
 }
 
+function persistActiveDatasetState() {
+  if (!dataset) return;
+  sourceDatasets[activeSource] = {
+    dataset,
+    name: elements.datasetName.textContent,
+    note: elements.importNote.textContent,
+    selectedTarget,
+    currentPage,
+    filteredRows,
+    filterResult: elements.filterResult.textContent,
+  };
+}
+
+function activateDatasetSource(source) {
+  persistActiveDatasetState();
+  clearNotice();
+  activeSource = source;
+  document.querySelectorAll("[data-source]").forEach((tab) => {
+    const active = tab.dataset.source === source;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll("[data-source-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.sourcePanel !== source;
+  });
+  const saved = sourceDatasets[source];
+  if (!saved) {
+    dataset = null;
+    filteredRows = null;
+    elements.workspace.hidden = true;
+    elements.filterResult.textContent = "";
+    clearChart();
+    return;
+  }
+  dataset = saved.dataset;
+  selectedTarget = saved.selectedTarget;
+  currentPage = saved.currentPage;
+  filteredRows = saved.filteredRows;
+  elements.datasetName.textContent = saved.name;
+  elements.importNote.textContent = saved.note;
+  elements.importNote.hidden = !saved.note;
+  elements.filterResult.textContent = saved.filterResult || "";
+  elements.workspace.hidden = false;
+  renderSummary(summarize());
+  renderQuality(summarize());
+  renderTargetOptions();
+  populateExplorerControls();
+  renderPage();
+}
+
 function enterLearningMode(type) {
+  persistActiveDatasetState();
   dataset = null;
+  filteredRows = null;
   elements.workspace.hidden = true;
   elements.learningTitle.textContent = type;
   elements.homeScreen.hidden = true;
@@ -1151,7 +1261,9 @@ function enterLearningMode(type) {
 }
 
 function showPage(page) {
+  persistActiveDatasetState();
   dataset = null;
+  filteredRows = null;
   elements.workspace.hidden = true;
   elements.fileInput.value = "";
   clearNotice();
@@ -1159,6 +1271,11 @@ function showPage(page) {
   elements.homeScreen.hidden = page !== "home";
   elements.introductionScreen.hidden = page !== "introduction";
   elements.simulatorScreen.hidden = page !== "simulator";
+  if (page === "data-explorer") {
+    elements.learningScreen.hidden = false;
+    elements.learningTitle.textContent = "Data Explorer";
+    activateDatasetSource(activeSource);
+  }
   updateSidebar(page);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1261,6 +1378,333 @@ elements.targetSelect.addEventListener("change", () => {
   renderPage();
 });
 
+elements.customCreate.addEventListener("click", () => {
+  const columns = elements.customColumns.value.split(",").map((value) => value.trim()).filter(Boolean);
+  if (!columns.length) {
+    showNotice("Enter at least one feature name.", "error");
+    return;
+  }
+  if (new Set(columns.map((value) => value.toLowerCase())).size !== columns.length) {
+    showNotice("Feature names must be unique.", "error");
+    return;
+  }
+  const csvRows = elements.customSamples.value
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => line.split(",").map((value) => value.trim()));
+  if (!csvRows.length) {
+    showNotice("Add at least one sample row.", "error");
+    return;
+  }
+  if (csvRows.some((row) => row.length !== columns.length)) {
+    showNotice(`Each sample row must contain ${columns.length} comma-separated values.`, "error");
+    return;
+  }
+  const csvEscapeRow = (row) => row.map((value) => {
+    const text = String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  }).join(",");
+  const csv = [csvEscapeRow(columns), ...csvRows.map(csvEscapeRow)].join("\n");
+  renderDataset("Custom dataset", csv);
+  showNotice("Custom dataset created successfully.", "success");
+});
+
+function updateFilterValueVisibility() {
+  const operation = elements.filterOperation.value;
+  elements.filterValueLabel.hidden = ["sum", "average", "count", "unique"].includes(operation);
+  if (operation === "sum" || operation === "average") elements.filterValue.placeholder = "Optional: no value needed";
+}
+
+elements.filterOperation.addEventListener("change", updateFilterValueVisibility);
+updateFilterValueVisibility();
+
+function updateChartSampleInput() {
+  elements.chartSampleCount.disabled = !elements.chartLimitEnabled.checked;
+}
+
+elements.chartLimitEnabled.addEventListener("change", updateChartSampleInput);
+updateChartSampleInput();
+
+document.querySelectorAll("[data-source]").forEach((tab) => {
+  tab.addEventListener("click", () => activateDatasetSource(tab.dataset.source));
+});
+
+elements.applyFilter.addEventListener("click", () => {
+  if (!dataset) {
+    showNotice("Load a dataset before applying a filter.", "error");
+    return;
+  }
+  const columnIndex = dataset.columns.indexOf(elements.filterColumn.value);
+  const operation = elements.filterOperation.value;
+  const values = dataset.rows.map((row) => row[columnIndex]);
+  const numeric = values.filter((value) => value !== "" && Number.isFinite(Number(value))).map(Number);
+
+  if (operation === "sum" || operation === "average" || operation === "count") {
+    const sum = numeric.reduce((total, value) => total + value, 0);
+    const count = operation === "count" ? values.filter((value) => !isMissing(value)).length : numeric.length;
+    const result = operation === "sum"
+      ? sum
+      : operation === "average"
+        ? (numeric.length ? sum / numeric.length : 0)
+        : count;
+    elements.filterResult.textContent = `${elements.filterColumn.value}: ${operation} = ${typeof result === "number" ? result.toLocaleString(undefined, { maximumFractionDigits: 4 }) : result}`;
+    return;
+  }
+
+  if (operation === "unique") {
+    const unique = [...new Set(values.filter((value) => !isMissing(value)))];
+    elements.filterResult.textContent = `${unique.length} unique label${unique.length === 1 ? "" : "s"}: ${unique.slice(0, 12).join(", ")}${unique.length > 12 ? "…" : ""}`;
+    filteredRows = dataset.rows.filter((row) => !isMissing(row[columnIndex]));
+    currentPage = 0;
+    renderPage();
+    return;
+  }
+
+  const query = elements.filterValue.value.trim().toLowerCase();
+  if (!query) {
+    showNotice("Enter a value to filter by.", "error");
+    return;
+  }
+  filteredRows = dataset.rows.filter((row) => {
+    const value = row[columnIndex];
+    if (operation === "contains") return String(value).toLowerCase().includes(query);
+    if (operation === "equals") return String(value).toLowerCase() === query;
+    const number = Number(value);
+    const threshold = Number(query);
+    if (!Number.isFinite(number) || !Number.isFinite(threshold)) return false;
+    return operation === "minimum" ? number >= threshold : number <= threshold;
+  });
+  currentPage = 0;
+  elements.filterResult.textContent = `${filteredRows.length.toLocaleString()} matching row${filteredRows.length === 1 ? "" : "s"}`;
+  renderPage();
+});
+
+elements.clearFilter.addEventListener("click", () => {
+  filteredRows = null;
+  currentPage = 0;
+  elements.filterValue.value = "";
+  elements.filterResult.textContent = "";
+  if (dataset) renderPage();
+});
+
+function drawChartAxes(maxValue) {
+  const left = 55;
+  const right = 530;
+  const top = 24;
+  const bottom = 260;
+  elements.chartCanvas.append(
+    svgElement("line", { x1: left, y1: bottom, x2: right, y2: bottom, stroke: "#7f8da4", "stroke-width": 1.5 }),
+    svgElement("line", { x1: left, y1: top, x2: left, y2: bottom, stroke: "#7f8da4", "stroke-width": 1.5 }),
+  );
+  for (let index = 0; index <= 4; index += 1) {
+    const y = bottom - ((bottom - top) * index / 4);
+    const value = maxValue * index / 4;
+    elements.chartCanvas.append(
+      svgElement("line", { x1: left, y1: y, x2: right, y2: y, stroke: "#e7ebf2", "stroke-width": 1 }),
+      svgElement("text", { x: left - 8, y: y + 3, fill: "#8792a5", "text-anchor": "end", "font-size": 8, "font-family": "sans-serif" }, value.toFixed(maxValue < 10 ? 1 : 0)),
+    );
+  }
+  return { left, right, top, bottom };
+}
+
+function drawBarChart(labels, values) {
+  if (!values.length) return;
+  const plot = drawChartAxes(Math.max(...values, 1));
+  const width = (plot.right - plot.left) / values.length;
+  values.forEach((value, index) => {
+    const barWidth = Math.min(42, width * 0.68);
+    const height = ((plot.bottom - plot.top) * value) / Math.max(...values, 1);
+    const x = plot.left + index * width + (width - barWidth) / 2;
+    elements.chartCanvas.append(
+      svgElement("rect", { x, y: plot.bottom - height, width: barWidth, height, rx: 4, fill: index % 2 ? "#d15f7c" : "#5877df" }),
+      svgElement("text", { x: x + barWidth / 2, y: plot.bottom + 14, fill: "#69768c", "text-anchor": "middle", "font-size": 8, "font-family": "sans-serif" }, String(labels[index]).slice(0, 10)),
+    );
+  });
+}
+
+elements.renderChart.addEventListener("click", () => {
+  if (!dataset) {
+    showNotice("Load a dataset before drawing a chart.", "error");
+    return;
+  }
+  const availableRows = filteredRows || dataset.rows;
+  const sampleLimit = Number(elements.chartSampleCount.value);
+  if (elements.chartLimitEnabled.checked && (!Number.isInteger(sampleLimit) || sampleLimit < 1 || sampleLimit > 1000)) {
+    elements.chartStatus.textContent = "Sample count must be an integer from 1 to 1,000.";
+    return;
+  }
+  const rows = elements.chartLimitEnabled.checked
+    ? availableRows.slice(0, sampleLimit)
+    : availableRows;
+  const sampleCountNote = elements.chartLimitEnabled.checked
+    ? `Plotted ${rows.length.toLocaleString()} of ${availableRows.length.toLocaleString()} available rows.`
+    : `Plotted all ${rows.length.toLocaleString()} available rows.`;
+  const chartMessage = (message) => `${message} ${sampleCountNote}`;
+  const xIndex = dataset.columns.indexOf(elements.chartX.value);
+  const yIndex = dataset.columns.indexOf(elements.chartY.value);
+  const chartType = elements.chartType.value;
+  elements.chartCanvas.replaceChildren();
+
+  if (!rows.length) {
+    elements.chartStatus.textContent = "No rows are available for this chart.";
+    return;
+  }
+
+  if (chartType === "pie") {
+    const counts = new Map();
+    rows.forEach((row) => {
+      const label = isMissing(row[xIndex]) ? "Missing" : String(row[xIndex]);
+      counts.set(label, (counts.get(label) || 0) + 1);
+    });
+    const entries = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const total = entries.reduce((sum, [, count]) => sum + count, 0);
+    let start = -Math.PI / 2;
+    const cx = 235;
+    const cy = 135;
+    const radius = 94;
+    entries.forEach(([label, count], index) => {
+      const angle = (count / total) * Math.PI * 2;
+      const end = start + angle;
+      const x1 = cx + radius * Math.cos(start);
+      const y1 = cy + radius * Math.sin(start);
+      const x2 = cx + radius * Math.cos(end);
+      const y2 = cy + radius * Math.sin(end);
+      const large = angle > Math.PI ? 1 : 0;
+      elements.chartCanvas.append(svgElement("path", { d: `M${cx} ${cy}L${x1} ${y1}A${radius} ${radius} 0 ${large} 1 ${x2} ${y2}Z`, fill: ["#5877df", "#d15f7c", "#39a07b", "#ce963d", "#8e62bd", "#4c91c7", "#e49b55", "#718096"][index % 8], stroke: "#fff", "stroke-width": 2 }));
+      start = end;
+    });
+    entries.forEach(([label, count], index) => {
+      elements.chartCanvas.append(
+        svgElement("rect", { x: 390, y: 45 + index * 24, width: 10, height: 10, rx: 2, fill: ["#5877df", "#d15f7c", "#39a07b", "#ce963d", "#8e62bd", "#4c91c7", "#e49b55", "#718096"][index % 8] }),
+        svgElement("text", { x: 408, y: 54 + index * 24, fill: "#69768c", "font-size": 9, "font-family": "sans-serif" }, `${String(label).slice(0, 12)} (${count})`),
+      );
+    });
+    elements.chartStatus.textContent = chartMessage(`Pie chart of ${elements.chartX.value} frequencies.`);
+    return;
+  }
+
+  if (chartType === "histogram" || chartType === "kde") {
+    const numbers = rows.map((row) => Number(row[xIndex])).filter(Number.isFinite);
+    if (!numbers.length) {
+      elements.chartStatus.textContent = "Choose a numeric column for this chart.";
+      return;
+    }
+    const minimum = Math.min(...numbers);
+    const maximum = Math.max(...numbers);
+    const binCount = Math.min(8, Math.max(4, Math.round(Math.sqrt(numbers.length))));
+    const width = maximum - minimum || 1;
+    const bins = Array.from({ length: binCount }, () => 0);
+    numbers.forEach((value) => bins[Math.min(binCount - 1, Math.floor(((value - minimum) / width) * binCount))] += 1);
+    const plot = drawChartAxes(Math.max(...bins, 1));
+    const step = (plot.right - plot.left) / binCount;
+    const points = [];
+    bins.forEach((count, index) => {
+      const height = ((plot.bottom - plot.top) * count) / Math.max(...bins, 1);
+      const x = plot.left + index * step;
+      if (chartType === "histogram") {
+        elements.chartCanvas.append(svgElement("rect", { x: x + 3, y: plot.bottom - height, width: step - 6, height, rx: 3, fill: "#5877df", opacity: 0.82 }));
+      }
+      points.push([x + step / 2, plot.bottom - height]);
+    });
+    if (chartType === "kde" && points.length) {
+      const d = points.map(([x, y], index) => `${index ? "L" : "M"}${x} ${y}`).join(" ");
+      elements.chartCanvas.append(svgElement("path", { d, fill: "none", stroke: "#d15f7c", "stroke-width": 3, "stroke-linejoin": "round" }));
+    }
+    elements.chartStatus.textContent = chartMessage(`${chartType === "kde" ? "Smoothed frequency curve" : "Histogram"} of ${elements.chartX.value}.`);
+    return;
+  }
+
+  if (chartType === "box") {
+    const numbers = rows.map((row) => Number(row[yIndex])).filter(Number.isFinite).sort((a, b) => a - b);
+    if (!numbers.length) {
+      elements.chartStatus.textContent = "Choose a numeric Y axis for this chart.";
+      return;
+    }
+    const percentile = (values, fraction) => {
+      const position = (values.length - 1) * fraction;
+      const base = Math.floor(position);
+      const remainder = position - base;
+      return values[base + 1] !== undefined ? values[base] + remainder * (values[base + 1] - values[base]) : values[base];
+    };
+    const minimum = numbers[0];
+    const q1 = percentile(numbers, 0.25);
+    const median = percentile(numbers, 0.5);
+    const q3 = percentile(numbers, 0.75);
+    const maximum = numbers[numbers.length - 1];
+    const low = minimum === maximum ? minimum - 1 : minimum;
+    const span = maximum - low || 1;
+    const yFor = (value) => 250 - ((value - low) / span) * 220;
+    elements.chartCanvas.append(
+      svgElement("line", { x1: 280, y1: yFor(minimum), x2: 280, y2: yFor(maximum), stroke: "#69768c", "stroke-width": 2 }),
+      svgElement("rect", { x: 225, y: yFor(q3), width: 110, height: yFor(q1) - yFor(q3), rx: 5, fill: "#5877df", opacity: 0.25, stroke: "#5877df", "stroke-width": 2 }),
+      svgElement("line", { x1: 225, y1: yFor(median), x2: 335, y2: yFor(median), stroke: "#d15f7c", "stroke-width": 3 }),
+      svgElement("line", { x1: 250, y1: yFor(minimum), x2: 310, y2: yFor(minimum), stroke: "#69768c", "stroke-width": 2 }),
+      svgElement("line", { x1: 250, y1: yFor(maximum), x2: 310, y2: yFor(maximum), stroke: "#69768c", "stroke-width": 2 }),
+      svgElement("text", { x: 280, y: 284, fill: "#69768c", "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif" }, elements.chartY.value),
+    );
+    elements.chartStatus.textContent = chartMessage(`Box plot of ${elements.chartY.value}: median ${median.toFixed(2)}.`);
+    return;
+  }
+
+  const numericPairs = rows.map((row) => [Number(row[xIndex]), Number(row[yIndex])]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+  if (chartType === "scatter" || chartType === "line" || chartType === "area" || chartType === "point") {
+    if (!numericPairs.length) {
+      const counts = new Map();
+      rows.forEach((row) => {
+        const label = isMissing(row[xIndex]) ? "Missing" : String(row[xIndex]);
+        counts.set(label, (counts.get(label) || 0) + 1);
+      });
+      const entries = [...counts.entries()].slice(0, 12);
+      drawBarChart(entries.map(([label]) => label), entries.map(([, count]) => count));
+      elements.chartStatus.textContent = chartMessage(`Frequency chart of ${elements.chartX.value}.`);
+      return;
+    }
+    numericPairs.sort((a, b) => a[0] - b[0]);
+    const xValues = numericPairs.map(([x]) => x);
+    const yValues = numericPairs.map(([, y]) => y);
+    const xMin = Math.min(...xValues);
+    const xMax = Math.max(...xValues);
+    const yMin = Math.min(...yValues);
+    const yMax = Math.max(...yValues);
+    const xSpan = xMax - xMin || 1;
+    const ySpan = yMax - yMin || 1;
+    const left = 55;
+    const right = 530;
+    const top = 24;
+    const bottom = 260;
+    elements.chartCanvas.append(
+      svgElement("line", { x1: left, y1: bottom, x2: right, y2: bottom, stroke: "#7f8da4", "stroke-width": 1.5 }),
+      svgElement("line", { x1: left, y1: top, x2: left, y2: bottom, stroke: "#7f8da4", "stroke-width": 1.5 }),
+    );
+    const points = numericPairs.map(([x, y]) => [
+      left + ((x - xMin) / xSpan) * (right - left),
+      bottom - ((y - yMin) / ySpan) * (bottom - top),
+    ]);
+    if (chartType === "line" || chartType === "area" || chartType === "point") {
+      const d = points.map(([x, y], index) => `${index ? "L" : "M"}${x} ${y}`).join(" ");
+      if (chartType === "area") {
+        elements.chartCanvas.append(svgElement("path", { d: `${d}L${points[points.length - 1][0]} ${bottom}L${points[0][0]} ${bottom}Z`, fill: "#5877df", opacity: 0.18 }));
+      }
+      if (chartType !== "scatter" && chartType !== "point") {
+        elements.chartCanvas.append(svgElement("path", { d, fill: "none", stroke: "#5877df", "stroke-width": 3 }));
+      }
+    }
+    points.forEach(([x, y]) => elements.chartCanvas.append(svgElement("circle", { cx: x, cy: y, r: chartType === "point" ? 5 : 4, fill: chartType === "scatter" ? "#d15f7c" : "#5877df", stroke: "#fff", "stroke-width": 1.5 })));
+    elements.chartStatus.textContent = chartMessage(`${chartType === "scatter" ? "Scatter" : chartType === "point" ? "Point" : chartType === "area" ? "Area" : "Line"} plot of ${elements.chartY.value} by ${elements.chartX.value}.`);
+    return;
+  }
+
+  const counts = new Map();
+  rows.forEach((row) => {
+    const label = isMissing(row[xIndex]) ? "Missing" : String(row[xIndex]);
+    counts.set(label, (counts.get(label) || 0) + 1);
+  });
+  const entries = [...counts.entries()].slice(0, 12);
+  drawBarChart(entries.map(([label]) => label), entries.map(([, count]) => count));
+  elements.chartStatus.textContent = chartMessage(`Bar chart of ${elements.chartX.value} frequencies.`);
+});
+
 elements.previousPage.addEventListener("click", () => {
   if (currentPage > 0) {
     currentPage -= 1;
@@ -1269,7 +1713,8 @@ elements.previousPage.addEventListener("click", () => {
 });
 
 elements.nextPage.addEventListener("click", () => {
-  if (dataset && (currentPage + 1) * pageSize < dataset.rows.length) {
+  const rows = filteredRows || dataset?.rows;
+  if (dataset && rows && (currentPage + 1) * pageSize < rows.length) {
     currentPage += 1;
     renderPage();
   }
@@ -1302,13 +1747,15 @@ elements.conceptList.addEventListener("click", (event) => {
 elements.backToMenu.addEventListener("click", () => showPage("simulator"));
 
 document.querySelector("#clear-dataset").addEventListener("click", () => {
+  sourceDatasets[activeSource] = null;
   dataset = null;
   elements.workspace.hidden = true;
   elements.fileInput.value = "";
   clearNotice();
-  elements.sampleSelect.focus();
+  document.querySelector(`[data-source="${activeSource}"]`).focus();
 });
 
+activateDatasetSource("custom");
 loadSamples().catch((error) => showNotice(error.message, "error"));
 loadConcepts().catch((error) => {
   elements.conceptStatus.textContent = error.message;
