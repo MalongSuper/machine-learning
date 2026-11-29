@@ -805,6 +805,48 @@ function makeConceptIllustration(concept, colors) {
     } else if(concept[0].includes("Feature")||concept[0].includes("Class")||concept[0].includes("Imbalanced")) {
       [85,190,295,400].forEach((x,i)=>{const h=[42,78,108,58][i];svg.append(svgElement("rect",{x:x,y:145-h,width:72,height:h,rx:5,fill:i===2?colors.accent:colors.line}),svgElement("text",{x:x+36,y:162,fill:colors.ink,"text-anchor":"middle","font-size":8,"font-family":"sans-serif","font-weight":700},["A","B","C","D"][i]),svg.append(svgElement("text",{x:x+36,y:138-h,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},["42","78","108","58"][i])))});
       svg.append(svgElement("path",{d:"M70 145H520",stroke:colors.ink,"stroke-width":1.5}),svgElement("text",{x:280,y:18,fill:colors.ink,"text-anchor":"middle","font-size":9,"font-family":"sans-serif","font-weight":800},"COMPARISON / DISTRIBUTION"));
+    } else if (concept[0] === "Bayes Theorem") {
+      svg.append(svgElement("rect", { x: 40, y: 40, width: 480, height: 104, rx: 10, fill: "#fff", stroke: colors.line, "stroke-width": 2 }));
+      svg.append(svgElement("text", { x: 280, y: 95, fill: colors.ink, "text-anchor": "middle", "font-size": 26, "font-family": "sans-serif", "font-weight": 800 }, "P(H|E) = P(E|H)·P(H) / P(E)"));
+      svg.append(svgElement("text", { x: 280, y: 125, fill: colors.accent, "text-anchor": "middle", "font-size": 10, "font-family": "sans-serif", "font-weight": 700 }, "POSTERIOR = LIKELIHOOD × PRIOR / EVIDENCE"));
+    } else if (concept[0] === "Normal Distribution") {
+      svg.append(svgElement("path", { d: "M40 150 C100 148 140 140 180 110 C220 70 260 40 280 38 C300 40 340 70 380 110 C420 140 460 148 520 150", fill: "none", stroke: colors.accent, "stroke-width": 3 }));
+      [60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360, 390, 420, 450, 480].forEach((x, i) => {
+        const h = [6, 12, 22, 38, 58, 78, 96, 108, 96, 78, 58, 38, 22, 12, 6][i];
+        svg.append(svgElement("rect", { x: x - 12, y: 150 - h, width: 24, height: h, fill: colors.line, stroke: "#fff", "stroke-width": 1 }));
+      });
+      svg.append(svgElement("line", { x1: 280, y1: 30, x2: 280, y2: 155, stroke: colors.ink, "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
+      svg.append(svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "BELL-SHAPED HISTOGRAM + DENSITY"));
+    } else if (concept[0] === "Poisson Distribution") {
+      [[60, 30], [120, 70], [180, 110], [240, 135], [300, 145], [360, 135], [420, 110], [480, 70]].forEach(([x, h], i) => {
+        svg.append(svgElement("rect", { x: x - 22, y: 150 - h, width: 44, height: h, rx: 4, fill: i === 4 ? colors.accent : colors.line, stroke: "#fff", "stroke-width": 1.5 }));
+        svg.append(svgElement("text", { x, y: 165, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 700 }, String(i)));
+      });
+      svg.append(svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "EVENT COUNTS IN FIXED INTERVAL"));
+    } else if (concept[0] === "Binomial and Bernoulli Distribution") {
+      [0, 1, 2, 3, 4, 5].forEach((k, i) => {
+        const h = [8, 40, 90, 120, 90, 40][i];
+        svg.append(svgElement("rect", { x: 70 + i * 78, y: 150 - h, width: 56, height: h, rx: 4, fill: i === 2 || i === 3 ? colors.accent : colors.line, stroke: "#fff", "stroke-width": 1.5 }));
+        svg.append(svgElement("text", { x: 98 + i * 78, y: 165, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 700 }, `k=${k}`));
+      });
+      svg.append(svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "BERNOULLI TRIALS → BINOMIAL COUNTS"));
+    } else if (concept[0] === "Hypothesis Testing") {
+      svg.append(svgElement("rect", { x: 60, y: 40, width: 220, height: 104, rx: 8, fill: "#fff", stroke: colors.line, "stroke-width": 2 }));
+      svg.append(svgElement("rect", { x: 280, y: 40, width: 220, height: 104, rx: 8, fill: "#fff", stroke: colors.line, "stroke-width": 2 }));
+      svg.append(svgElement("text", { x: 170, y: 62, fill: colors.ink, "text-anchor": "middle", "font-size": 10, "font-family": "sans-serif", "font-weight": 800 }, "NULL TRUE"));
+      svg.append(svgElement("text", { x: 390, y: 62, fill: colors.ink, "text-anchor": "middle", "font-size": 10, "font-family": "sans-serif", "font-weight": 800 }, "NULL FALSE"));
+      svg.append(svgElement("text", { x: 170, y: 95, fill: "#39a07b", "text-anchor": "middle", "font-size": 11, "font-family": "sans-serif", "font-weight": 800 }, "Correct"));
+      svg.append(svgElement("text", { x: 170, y: 120, fill: "#d15f7c", "text-anchor": "middle", "font-size": 11, "font-family": "sans-serif", "font-weight": 800 }, "Type I Error"));
+      svg.append(svgElement("text", { x: 390, y: 95, fill: "#d15f7c", "text-anchor": "middle", "font-size": 11, "font-family": "sans-serif", "font-weight": 800 }, "Type II Error"));
+      svg.append(svgElement("text", { x: 390, y: 120, fill: "#39a07b", "text-anchor": "middle", "font-size": 11, "font-family": "sans-serif", "font-weight": 800 }, "Power"));
+      svg.append(svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "DECISION ERRORS: TYPE I vs TYPE II"));
+    } else if (concept[0] === "Parameter Estimation") {
+      [120, 220, 320, 420].forEach((x, i) => {
+        svg.append(svgElement("circle", { cx: x, cy: 92, r: 6, fill: colors.accent }));
+        svg.append(svgElement("line", { x1: x - 30, y1: 92, x2: x + 30, y2: 92, stroke: colors.accent, "stroke-width": 2 }));
+      });
+      svg.append(svgElement("line", { x1: 70, y1: 150, x2: 500, y2: 150, stroke: colors.ink, "stroke-width": 1.5 }));
+      svg.append(svgElement("text", { x: 280, y: 22, fill: colors.ink, "text-anchor": "middle", "font-size": 9, "font-family": "sans-serif", "font-weight": 800 }, "POINT ESTIMATES WITH CONFIDENCE INTERVALS"));
     } else {
       drawDiagramNode(svg,30,55,205,72,first,colors,{fill:"#fff"});
       drawDiagramNode(svg,325,55,205,72,third,colors,{fill:colors.fill});
