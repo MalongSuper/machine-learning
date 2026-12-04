@@ -196,6 +196,42 @@ function makeConceptIllustration(concept, colors) {
     );
   };
 
+  if (title === "Heuristic Functions") {
+    label(280, 19, "8-PUZZLE · ESTIMATE HOW FAR A BOARD IS FROM THE GOAL", 8);
+    const drawPuzzle = (x, y, tiles, caption) => {
+      label(x + 42, y - 9, caption, 8);
+      tiles.forEach((tile, index) => {
+        const row = Math.floor(index / 3);
+        const column = index % 3;
+        const tileX = x + column * 29;
+        const tileY = y + row * 29;
+        svg.append(svgElement("rect", {
+          x: tileX, y: tileY, width: 26, height: 26, rx: 4,
+          fill: tile ? colors.fill : "#fff",
+          stroke: colors.line,
+          "stroke-width": 1.5,
+        }));
+        if (tile) label(tileX + 13, tileY + 17, tile, 9);
+      });
+    };
+    drawPuzzle(50, 55, [1, 2, 3, 4, 5, 6, 0, 7, 8], "CURRENT BOARD");
+    drawPuzzle(426, 55, [1, 2, 3, 4, 5, 6, 7, 8, 0], "GOAL BOARD");
+    line(143, 98, 201, 98, colors.accent, 2.2);
+    line(359, 98, 418, 98, colors.accent, 2.2);
+    svg.append(svgElement("path", {
+      d: "M193 91l8 7-8 7m218-14 8 7-8 7",
+      fill: "none",
+      stroke: colors.accent,
+      "stroke-width": 2.2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    }));
+    drawDiagramNode(svg, 207, 72, 146, 52, "h(n) = 2", colors, { fill: "#fff", fontSize: 12 });
+    label(280, 158, "MANHATTAN DISTANCE SUMS EACH TILE'S STEPS TO ITS GOAL", 7);
+    label(280, 175, "A* USES THE ESTIMATE TO PRIORITIZE PROMISING BOARDS", 7, "#405fc8");
+    return svg;
+  }
+
   if (title === "API (Application Programming Interface)") {
     label(280, 19, "A CONTRACT DEFINES REQUESTS AND RESPONSES", 9);
     drawDiagramNode(svg, 30, 66, 112, 52, "CLIENT", colors, { fontSize: 9 });
@@ -3247,7 +3283,7 @@ function showPage(page) {
   if (page === "data-explorer") {
     elements.learningScreen.dataset.mode = "data-explorer";
     elements.learningScreen.hidden = false;
-    elements.learningTitle.textContent = "Data Explorer";
+    elements.learningTitle.textContent = "Machine Learning Explorer";
     activateDatasetSource(activeSource);
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3772,7 +3808,7 @@ elements.conceptList.addEventListener("click", (event) => {
   if (concept) openConceptDetail(concept);
 });
 
-elements.backToMenu.addEventListener("click", () => showPage("simulator"));
+elements.backToMenu.addEventListener("click", () => showPage("home"));
 
 document.querySelector("#clear-dataset").addEventListener("click", () => {
   sourceDatasets[activeSource] = null;

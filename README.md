@@ -2,21 +2,23 @@
 
 An interactive introduction to machine learning with dataset exploration.
 The home screen includes the Machine Learning Studio cover and shortcuts to
-key machine learning concepts and a model-simulation playground. ML Key
-Concepts provides a separate filter for every unique concept tag: Artificial
-Intelligence, Data Analytics, Deep Learning, Foundations, Machine Learning,
-Natural Language Processing, and Statistics & Probability. Opening a flashcard
-shows an article with an explanation and SVG illustration. The Data Explorer
-accepts custom data, CSV uploads, Kaggle, and Hugging Face datasets,
+key machine learning concepts, the custom-data playground, and the Machine
+Learning Explorer for real-world datasets. ML Key Concepts provides a separate
+filter for every unique concept tag: Artificial Intelligence, Data Analytics,
+Deep Learning, Foundations, Machine Learning, Natural Language Processing, and
+Statistics & Probability. Opening a flashcard shows an article with an
+explanation and SVG illustration. The Machine Learning Explorer accepts custom
+data, CSV uploads, Kaggle, and Hugging Face datasets,
 with 10-row table paging, column quality, filtering,
 and JavaScript-rendered visualizations. Filters support numeric comparisons and
 unique-label selection for text columns; the table is followed by numeric score
 summaries. Each source tab retains its loaded dataset;
 custom data starts with 20 editable sample rows, and charts can limit plots to
 100 samples by default (up to 1,000). The flashcard content lives in
-`public/concepts.json`, and Simulator offers Supervised Learning, Unsupervised Learning, and Deep Learning
-workspaces. Simulator keeps dataset selection and preview separate from the
-Data Explorer's filtering, quality, score, and visualization tools.
+`public/concepts.json`; the Artificial Intelligence section includes Heuristic
+Functions illustrated with the 8-puzzle. The playground lists 14 upcoming
+algorithm, data-structure, and game demos in alphabetical order; model-based
+playgrounds will use custom data only.
 
 ## Run the app
 

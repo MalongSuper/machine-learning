@@ -24,7 +24,7 @@
             <figure class="cover">
               <img src="/cover.png" alt="Machine learning map showing supervised and unsupervised learning">
             </figure>
-            <p class="menu-description">Explore key machine learning concepts and try popular models using your own or real-world data.</p>
+            <p class="menu-description">Explore key machine learning concepts, experiment in the custom-data playground, and analyze real-world datasets.</p>
 
             <section class="home-cards" aria-label="Explore Machine Learning Studio">
               <button class="home-card" type="button" data-page="introduction">
@@ -51,8 +51,22 @@
                 </svg>
                 <span class="home-card-copy">
                   <span class="home-card-title">Try the Playground Simulator</span>
-                  <span class="home-card-description">Experiment with popular models using custom data or real-world datasets.</span>
+                  <span class="home-card-description">Try upcoming algorithm and game demos with custom data where relevant.</span>
                   <span class="home-card-link">Open the playground <span aria-hidden="true">→</span></span>
+                </span>
+              </button>
+              <button class="home-card" type="button" data-page="data-explorer">
+                <svg class="home-card-cover data-analysis-cover" viewBox="0 0 360 150" role="img" aria-label="Illustration of real-world data being explored">
+                  <rect x="69" y="34" width="222" height="82" rx="12" fill="#fff" stroke="#cfe9df" stroke-width="3"/>
+                  <path d="M91 58h61m-61 20h82m-82 20h48" stroke="#b2c9c0" stroke-width="7" stroke-linecap="round"/>
+                  <path d="m202 99 19-24 18 12 28-35" fill="none" stroke="#34a27d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="202" cy="99" r="5" fill="#34a27d"/><circle cx="221" cy="75" r="5" fill="#34a27d"/><circle cx="239" cy="87" r="5" fill="#34a27d"/><circle cx="267" cy="52" r="5" fill="#34a27d"/>
+                  <circle cx="292" cy="39" r="15" fill="#d9f3e8"/><path d="m286 39 4 4 8-9" fill="none" stroke="#278d6b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="home-card-copy">
+                  <span class="home-card-title">Machine Learning Explorer</span>
+                  <span class="home-card-description">Explore real-world datasets from CSV uploads and data catalogs.</span>
+                  <span class="home-card-link">Explore real-world data <span aria-hidden="true">→</span></span>
                 </span>
               </button>
             </section>
@@ -85,41 +99,129 @@
 
           <section id="simulator-screen" class="page-screen simulator-screen" aria-labelledby="simulator-title" hidden>
             <div class="page-heading">
-              <p class="eyebrow">LEARN BY EXPLORING</p>
-              <h1 id="simulator-title">Choose a learning type</h1>
-              <p class="page-lede">Start with a learning approach, then inspect a dataset and explore the model workflow.</p>
+              <p class="eyebrow">PLAYGROUND</p>
+              <h1 id="simulator-title">Interactive Playground</h1>
+              <p class="page-lede">Browse upcoming demonstrations of algorithms, data structures, and games. Model-based playgrounds will use custom data only.</p>
             </div>
-            <section class="learning-options" aria-label="Select a learning type">
-              <button class="learning-card supervised-card" type="button" data-learning-type="Supervised Learning">
+            <section class="learning-options" aria-label="Upcoming playgrounds">
+              <button class="learning-card" type="button" disabled>
                 <span class="learning-number">01</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Supervised Learning</span>
-                  <span class="learning-description">Learn from labeled examples to predict an outcome.</span>
+                  <span class="learning-title">8-Puzzle Solver</span>
+                  <span class="learning-description">Find a path to the goal board with heuristic-guided search.</span>
+                  <span class="playground-status">Coming soon</span>
                 </span>
-                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card unsupervised-card" type="button" data-learning-type="Unsupervised Learning">
+              <button class="learning-card" type="button" disabled>
                 <span class="learning-number">02</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Unsupervised Learning</span>
-                  <span class="learning-description">Discover groups and patterns in unlabeled data.</span>
+                  <span class="learning-title">Data Structures</span>
+                  <span class="learning-description">Explore arrays, linked lists, stacks, and queues.</span>
+                  <span class="playground-status">Coming soon</span>
                 </span>
-                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card deep-card" type="button" data-learning-type="Deep Learning">
+              <button class="learning-card" type="button" disabled>
                 <span class="learning-number">03</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Deep Learning</span>
-                  <span class="learning-description">Explore layered neural networks that learn rich representations.</span>
+                  <span class="learning-title">Decision Tree</span>
+                  <span class="learning-description">See how feature-based splits lead to predictions.</span>
+                  <span class="playground-status">Coming soon</span>
                 </span>
-                <span class="learning-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">04</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Graph Theory</span>
+                  <span class="learning-description">Explore graph representations, traversal, and path-finding algorithms.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">05</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">KMeans</span>
+                  <span class="learning-description">Group custom-data points into clusters.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">06</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">KNN</span>
+                  <span class="learning-description">Classify custom-data points using their nearest neighbors.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">07</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Linear Regression</span>
+                  <span class="learning-description">Fit a line to custom data and inspect predictions.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">08</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Logistic and Softmax Regression</span>
+                  <span class="learning-description">Model binary and multiclass probabilities from custom data.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">09</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Maze Solver</span>
+                  <span class="learning-description">Search a maze for a path from start to finish.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">10</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Naive Bayes</span>
+                  <span class="learning-description">Classify custom data using Bayes' rule and feature likelihoods.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">11</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Sorting Algorithms</span>
+                  <span class="learning-description">Compare how common methods order a list of values.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">12</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">SVM</span>
+                  <span class="learning-description">Explore how a decision boundary separates custom-data classes.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">13</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">TicTacToe Strategy Lab</span>
+                  <span class="learning-description">Demonstrate Minimax by choosing moves against an opponent.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
+              </button>
+              <button class="learning-card" type="button" disabled>
+                <span class="learning-number">14</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Trees</span>
+                  <span class="learning-description">Explore BSTs, AVL trees, and heaps.</span>
+                  <span class="playground-status">Coming soon</span>
+                </span>
               </button>
             </section>
           </section>
 
           <section id="learning-screen" class="learning-screen" hidden aria-labelledby="learning-title">
         <div class="learning-screen-heading">
-          <button id="back-to-menu" class="button button-quiet" type="button">← Learning types</button>
+          <button id="back-to-menu" class="button button-quiet" type="button">← Main menu</button>
           <div>
             <p class="eyebrow">SELECT A DATASET</p>
             <h1 id="learning-title">Supervised Learning</h1>
