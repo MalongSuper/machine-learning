@@ -1,12 +1,82 @@
 const pageSize = 10;
 const missingMarkers = new Set(["", "na", "n/a", "null", "none", "nan", "undefined"]);
 
+const standalonePlaygrounds = {
+  "decision-tree": {
+    title: "Decision Tree",
+    category: "DECISION TREE",
+    description: "Build classification and regression trees from editable records.",
+    src: "/playgrounds/decision_tree_simulator.html",
+  },
+  "graph-theory": {
+    title: "Graph Theory",
+    category: "GRAPH THEORY",
+    description: "Create graphs and explore traversal, paths, and other algorithms.",
+    src: "/playgrounds/graph_simulator.html",
+  },
+  kmeans: {
+    title: "KMeans",
+    category: "CLUSTERING",
+    description: "Explore how K-means assigns data points to clusters.",
+    src: "/playgrounds/kmeans.html",
+  },
+  knn: {
+    title: "KNN",
+    category: "NEAREST NEIGHBORS",
+    description: "Explore nearest-neighbor classification and regression.",
+    src: "/playgrounds/knn_visualizer.html",
+  },
+  "linear-regression": {
+    title: "Linear Regression",
+    category: "REGRESSION",
+    description: "Fit and inspect a regression model with editable data.",
+    src: "/playgrounds/linear_regression.html",
+  },
+  "logistic-regression": {
+    title: "Logistic and Softmax Regression",
+    category: "STATISTICAL LEARNING",
+    description: "Explore binary and multiclass classification with two regression models.",
+    src: "/playgrounds/statistical_learning_demo.html?model=logistic",
+  },
+  "maze-solver": {
+    title: "Maze Solver",
+    category: "SEARCH ALGORITHMS",
+    description: "Compare search algorithms and heuristics on a maze.",
+    src: "/playgrounds/maze_solver.html",
+  },
+  svm: {
+    title: "SVM",
+    category: "STATISTICAL LEARNING",
+    description: "Explore support vectors, margins, and classification boundaries.",
+    src: "/playgrounds/statistical_learning_demo.html?model=svm",
+  },
+  tictactoe: {
+    title: "TicTacToe Strategy Lab",
+    category: "GAME THEORY",
+    description: "Explore Minimax and alpha-beta pruning through a game.",
+    src: "/playgrounds/tictactoe_simulator.html",
+  },
+  trees: {
+    title: "Trees",
+    category: "DATA STRUCTURES",
+    description: "Build and explore binary trees, BSTs, AVL trees, and heaps.",
+    src: "/playgrounds/tree_simulator.html",
+  },
+};
+
 const elements = {
   homeScreen: document.querySelector("#home-screen"),
   introductionScreen: document.querySelector("#introduction-screen"),
   simulatorScreen: document.querySelector("#simulator-screen"),
   dataStructuresScreen: document.querySelector("#data-structures-screen"),
+  dataVisualizationScreen: document.querySelector("#data-visualization-screen"),
   sortingAlgorithmsScreen: document.querySelector("#sorting-algorithms-screen"),
+  eightPuzzleScreen: document.querySelector("#eight-puzzle-screen"),
+  standalonePlaygroundScreen: document.querySelector("#standalone-playground-screen"),
+  standalonePlaygroundCategory: document.querySelector("#standalone-playground-category"),
+  standalonePlaygroundTitle: document.querySelector("#standalone-playground-title"),
+  standalonePlaygroundDescription: document.querySelector("#standalone-playground-description"),
+  standalonePlaygroundFrame: document.querySelector("#standalone-playground-frame"),
   learningScreen: document.querySelector("#learning-screen"),
   learningTitle: document.querySelector("#learning-title"),
   backToMenu: document.querySelector("#back-to-menu"),
@@ -3343,6 +3413,7 @@ function enterLearningMode(type) {
 }
 
 function showPage(page) {
+  const standalonePlayground = standalonePlaygrounds[page];
   persistActiveDatasetState();
   dataset = null;
   filteredRows = null;
@@ -3354,7 +3425,19 @@ function showPage(page) {
   elements.introductionScreen.hidden = page !== "introduction";
   elements.simulatorScreen.hidden = page !== "simulator";
   elements.dataStructuresScreen.hidden = page !== "data-structures";
+  elements.dataVisualizationScreen.hidden = page !== "data-visualization";
   elements.sortingAlgorithmsScreen.hidden = page !== "sorting-algorithms";
+  elements.eightPuzzleScreen.hidden = page !== "8-puzzle";
+  elements.standalonePlaygroundScreen.hidden = !standalonePlayground;
+  if (standalonePlayground) {
+    elements.standalonePlaygroundCategory.textContent = standalonePlayground.category;
+    elements.standalonePlaygroundTitle.textContent = standalonePlayground.title;
+    elements.standalonePlaygroundDescription.textContent = standalonePlayground.description;
+    elements.standalonePlaygroundFrame.title = `${standalonePlayground.title} simulator`;
+    if (elements.standalonePlaygroundFrame.getAttribute("src") !== standalonePlayground.src) {
+      elements.standalonePlaygroundFrame.src = standalonePlayground.src;
+    }
+  }
   elements.conceptDetail.hidden = true;
   elements.conceptBrowser.hidden = false;
   if (page === "data-explorer") {

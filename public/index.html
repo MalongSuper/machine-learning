@@ -51,7 +51,7 @@
                 </svg>
                 <span class="home-card-copy">
                   <span class="home-card-title">Try the Playground Simulator</span>
-                  <span class="home-card-description">Try upcoming algorithm and game demos with custom data where relevant.</span>
+                  <span class="home-card-description">Explore interactive algorithms, models, and visualizers.</span>
                   <span class="home-card-link">Open the playground <span aria-hidden="true">→</span></span>
                 </span>
               </button>
@@ -101,16 +101,16 @@
             <div class="page-heading">
               <p class="eyebrow">PLAYGROUND</p>
               <h1 id="simulator-title">Interactive Playground</h1>
-              <p class="page-lede">Explore interactive data-structure and sorting visualizers, with more algorithm and game demos coming soon. Model-based playgrounds use custom data only.</p>
+              <p class="page-lede">Explore interactive visualizers for data structures, algorithms, models, and data. Model-based playgrounds use custom data only.</p>
             </div>
-            <section class="learning-options" aria-label="Playground options and upcoming demos">
-              <button class="learning-card" type="button" disabled>
+            <section class="learning-options" aria-label="Playground options">
+              <button class="learning-card" type="button" data-page="8-puzzle">
                 <span class="learning-number">01</span>
                 <span class="learning-card-content">
                   <span class="learning-title">8-Puzzle Solver</span>
                   <span class="learning-description">Find a path to the goal board with heuristic-guided search.</span>
-                  <span class="playground-status">Coming soon</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
               <button class="learning-card" type="button" data-page="data-structures">
                 <span class="learning-number">02</span>
@@ -120,64 +120,72 @@
                 </span>
                 <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="data-visualization">
                 <span class="learning-number">03</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Decision Tree</span>
-                  <span class="learning-description">See how feature-based splits lead to predictions.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">Data Visualization Studio</span>
+                  <span class="learning-description">Explore how visualizations reveal patterns in data.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="decision-tree">
                 <span class="learning-number">04</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Graph Theory</span>
-                  <span class="learning-description">Explore graph representations, traversal, and path-finding algorithms.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">Decision Tree</span>
+                  <span class="learning-description">Build classification and regression trees from editable records.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="graph-theory">
                 <span class="learning-number">05</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">KMeans</span>
-                  <span class="learning-description">Group custom-data points into clusters.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">Graph Theory</span>
+                  <span class="learning-description">Create graphs and explore traversal, paths, and other algorithms.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="kmeans">
                 <span class="learning-number">06</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">KNN</span>
-                  <span class="learning-description">Classify custom-data points using their nearest neighbors.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">KMeans</span>
+                  <span class="learning-description">Explore how K-means assigns data points to clusters.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="knn">
                 <span class="learning-number">07</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Linear Regression</span>
-                  <span class="learning-description">Fit a line to custom data and inspect predictions.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">KNN</span>
+                  <span class="learning-description">Explore nearest-neighbor classification and regression.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="linear-regression">
                 <span class="learning-number">08</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Logistic and Softmax Regression</span>
-                  <span class="learning-description">Model binary and multiclass probabilities from custom data.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">Linear Regression</span>
+                  <span class="learning-description">Fit and inspect a regression model with editable data.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="logistic-regression">
                 <span class="learning-number">09</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Maze Solver</span>
-                  <span class="learning-description">Search a maze for a path from start to finish.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">Logistic and Softmax Regression</span>
+                  <span class="learning-description">Explore binary and multiclass classification with two regression models.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="learning-card" type="button" data-page="maze-solver">
+                <span class="learning-number">10</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Maze Solver</span>
+                  <span class="learning-description">Compare search algorithms and heuristics on a maze.</span>
+                </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
               <button class="learning-card" type="button" disabled>
-                <span class="learning-number">10</span>
+                <span class="learning-number">11</span>
                 <span class="learning-card-content">
                   <span class="learning-title">Naive Bayes</span>
                   <span class="learning-description">Classify custom data using Bayes' rule and feature likelihoods.</span>
@@ -185,36 +193,36 @@
                 </span>
               </button>
               <button class="learning-card" type="button" data-page="sorting-algorithms">
-                <span class="learning-number">11</span>
+                <span class="learning-number">12</span>
                 <span class="learning-card-content">
                   <span class="learning-title">Sorting Algorithms</span>
                   <span class="learning-description">Compare how common methods order a list of values.</span>
                 </span>
                 <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
-                <span class="learning-number">12</span>
-                <span class="learning-card-content">
-                  <span class="learning-title">SVM</span>
-                  <span class="learning-description">Explore how a decision boundary separates custom-data classes.</span>
-                  <span class="playground-status">Coming soon</span>
-                </span>
-              </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="svm">
                 <span class="learning-number">13</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">TicTacToe Strategy Lab</span>
-                  <span class="learning-description">Demonstrate Minimax by choosing moves against an opponent.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">SVM</span>
+                  <span class="learning-description">Explore support vectors, margins, and classification boundaries.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="tictactoe">
                 <span class="learning-number">14</span>
                 <span class="learning-card-content">
-                  <span class="learning-title">Trees</span>
-                  <span class="learning-description">Explore BSTs, AVL trees, and heaps.</span>
-                  <span class="playground-status">Coming soon</span>
+                  <span class="learning-title">TicTacToe Strategy Lab</span>
+                  <span class="learning-description">Explore Minimax and alpha-beta pruning through a game.</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="learning-card" type="button" data-page="trees">
+                <span class="learning-number">15</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Trees</span>
+                  <span class="learning-description">Build and explore binary trees, BSTs, AVL trees, and heaps.</span>
+                </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
             </section>
           </section>
@@ -235,6 +243,18 @@
             <iframe id="data-structures-frame" class="visualizer-frame" src="/playgrounds/array_linked_list_visualizer.html" title="Arrays and linked lists visualizer" sandbox="allow-scripts"></iframe>
           </section>
 
+          <section id="data-visualization-screen" class="page-screen visualizer-page" hidden aria-labelledby="data-visualization-title">
+            <div class="visualizer-heading">
+              <button class="button button-quiet" type="button" data-page="simulator">← Playground</button>
+              <div>
+                <p class="eyebrow">DATA VISUALIZATION</p>
+                <h1 id="data-visualization-title">Data Visualization Studio</h1>
+                <p class="page-lede">Explore visualizations that help reveal patterns and relationships in data.</p>
+              </div>
+            </div>
+            <iframe class="visualizer-frame data-visualization-frame" src="/playgrounds/visualization.html" title="Data Visualization Studio" sandbox="allow-scripts"></iframe>
+          </section>
+
           <section id="sorting-algorithms-screen" class="page-screen visualizer-page" hidden aria-labelledby="sorting-algorithms-title">
             <div class="visualizer-heading">
               <button class="button button-quiet" type="button" data-page="simulator">← Playground</button>
@@ -245,6 +265,30 @@
               </div>
             </div>
             <iframe class="visualizer-frame sorting-visualizer-frame" src="/playgrounds/sorting_visualizer.html" title="Sorting algorithms visualizer" sandbox="allow-scripts"></iframe>
+          </section>
+
+          <section id="eight-puzzle-screen" class="page-screen visualizer-page" hidden aria-labelledby="eight-puzzle-title">
+            <div class="visualizer-heading">
+              <button class="button button-quiet" type="button" data-page="simulator">← Playground</button>
+              <div>
+                <p class="eyebrow">HEURISTIC SEARCH</p>
+                <h1 id="eight-puzzle-title">8-Puzzle Solver</h1>
+                <p class="page-lede">Compare heuristic values as A* solves the puzzle, or move tiles yourself to explore the board.</p>
+              </div>
+            </div>
+            <iframe class="visualizer-frame eight-puzzle-frame" src="/playgrounds/8-puzzle-simulator.html" title="8-puzzle heuristic simulator" sandbox="allow-scripts"></iframe>
+          </section>
+
+          <section id="standalone-playground-screen" class="page-screen visualizer-page" hidden aria-labelledby="standalone-playground-title">
+            <div class="visualizer-heading">
+              <button class="button button-quiet" type="button" data-page="simulator">← Playground</button>
+              <div>
+                <p id="standalone-playground-category" class="eyebrow"></p>
+                <h1 id="standalone-playground-title"></h1>
+                <p id="standalone-playground-description" class="page-lede"></p>
+              </div>
+            </div>
+            <iframe id="standalone-playground-frame" class="visualizer-frame" src="about:blank" title="Playground visualizer" sandbox="allow-scripts"></iframe>
           </section>
 
           <section id="learning-screen" class="learning-screen" hidden aria-labelledby="learning-title">

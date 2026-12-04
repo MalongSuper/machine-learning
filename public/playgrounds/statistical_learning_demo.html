@@ -160,9 +160,10 @@ const COLORS = ['#dc2626', '#2563eb', '#16a34a'];
 const RGB    = [[220,38,38],[37,99,235],[22,163,74]];
 const LIM = 10;                       // every table shows at most this many rows
 const $ = id => document.getElementById(id);
+const requestedModel = new URLSearchParams(location.search).get('model');
 
 const S = {
-  model:'logistic', dim:2, n:20,
+  model:['logistic','softmax','svm'].includes(requestedModel) ? requestedModel : 'logistic', dim:2, n:20,
   lr:0.1, epochs:300, lambda:0.01, C:10, gamma:0.05,
   page:{data:0, pred:0, sv:0},
   X:[], y:[], fit:null, pred:[], anim:null, cloud:null,
