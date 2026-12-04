@@ -16,9 +16,10 @@ summaries. Each source tab retains its loaded dataset;
 custom data starts with 20 editable sample rows, and charts can limit plots to
 100 samples by default (up to 1,000). The flashcard content lives in
 `public/concepts.json`; the Artificial Intelligence section includes Heuristic
-Functions illustrated with the 8-puzzle. The playground lists 14 upcoming
-algorithm, data-structure, and game demos in alphabetical order; model-based
-playgrounds will use custom data only.
+Functions illustrated with the 8-puzzle. Data Analytics includes an EDA pipeline,
+and Foundations illustrates the hierarchy from machine code to higher-level
+languages. The playground lists 14 upcoming algorithm, data-structure, and game
+demos in alphabetical order; model-based playgrounds will use custom data only.
 
 ## Run the app
 

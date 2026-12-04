@@ -282,6 +282,78 @@ function makeConceptIllustration(concept, colors) {
     return svg;
   }
 
+  if (title === "Exploratory Data Analysis (EDA)") {
+    label(280, 19, "FROM RAW RECORDS TO ACTIONABLE INSIGHTS", 9);
+    const stages = [
+      { x: 7, title: "COLLECTION", detail: "source data" },
+      { x: 100, title: "CLEANING", detail: "missing values" },
+      { x: 193, title: "VISUALIZATION", detail: "patterns + trends" },
+      { x: 286, title: "TRANSFORMATION", detail: "normalize · encode" },
+      { x: 379, title: "MODEL TRAINING", detail: "fit + evaluate" },
+      { x: 472, title: "INSIGHTS", detail: "interpret results" },
+    ];
+    stages.forEach(({ x, title, detail }) => {
+      drawDiagramNode(svg, x, 50, 81, 52, title, colors, { fill: colors.fill, fontSize: 7 });
+      label(x + 40, 120, detail, 6);
+    });
+    for (let index = 0; index < stages.length - 1; index += 1) {
+      const x = stages[index].x + 83;
+      line(x, 76, x + 7, 76, colors.accent, 2);
+      svg.append(svgElement("path", {
+        d: `M${x + 3} 72l4 4-4 4`,
+        fill: "none",
+        stroke: colors.accent,
+        "stroke-width": 1.8,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      }));
+    }
+    label(326, 134, "REVIEW OUTLIERS", 6);
+    label(280, 168, "EDA IS ITERATIVE: LET EVIDENCE GUIDE THE NEXT QUESTION", 7);
+    return svg;
+  }
+
+  if (title === "Programming Languages") {
+    label(280, 19, "LOW-LEVEL TO HIGH-LEVEL LANGUAGE HIERARCHY", 9);
+    line(70, 158, 70, 43, colors.accent, 2.3);
+    svg.append(svgElement("path", {
+      d: "M64 51l6-8 6 8",
+      fill: "none",
+      stroke: colors.accent,
+      "stroke-width": 2.3,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    }));
+    label(70, 36, "HIGH", 7, "#287858");
+    label(70, 174, "LOW", 7);
+    const levels = [
+      { y: 39, level: "HIGH-LEVEL", examples: "Python · Java · JavaScript" },
+      { y: 72, level: "SYSTEMS", examples: "C · systems programming" },
+      { y: 105, level: "LOW-LEVEL", examples: "Assembly · mnemonic instructions" },
+      { y: 138, level: "MACHINE-LEVEL", examples: "Machine code · binary instructions" },
+    ];
+    levels.forEach(({ y, level, examples }, index) => {
+      svg.append(svgElement("rect", {
+        x: 121, y, width: 410, height: 27, rx: 7,
+        fill: index === 0 ? colors.fill : "#fff",
+        stroke: colors.line,
+        "stroke-width": 1.5,
+      }));
+      svg.append(
+        svgElement("text", {
+          x: 137, y: y + 17, fill: colors.ink, "font-size": 8,
+          "font-family": "sans-serif", "font-weight": 800,
+        }, level),
+        svgElement("text", {
+          x: 270, y: y + 17, fill: colors.ink, "font-size": 9,
+          "font-family": "sans-serif", "font-weight": 600,
+        }, examples),
+      );
+    });
+    label(326, 180, "ABSTRACTION GENERALLY INCREASES TOWARD THE TOP", 7);
+    return svg;
+  }
+
   if (title === "Feature Engineering") {
     label(280, 19, "DOMAIN KNOWLEDGE TURNS RAW FIELDS INTO SIGNAL", 9);
     drawDiagramNode(svg, 29, 66, 136, 58, "DATE\n2026-12-01", colors, { fontSize: 9 });
