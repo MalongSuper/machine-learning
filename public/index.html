@@ -101,9 +101,9 @@
             <div class="page-heading">
               <p class="eyebrow">PLAYGROUND</p>
               <h1 id="simulator-title">Interactive Playground</h1>
-              <p class="page-lede">Browse upcoming demonstrations of algorithms, data structures, and games. Model-based playgrounds will use custom data only.</p>
+              <p class="page-lede">Explore interactive data-structure and sorting visualizers, with more algorithm and game demos coming soon. Model-based playgrounds use custom data only.</p>
             </div>
-            <section class="learning-options" aria-label="Upcoming playgrounds">
+            <section class="learning-options" aria-label="Playground options and upcoming demos">
               <button class="learning-card" type="button" disabled>
                 <span class="learning-number">01</span>
                 <span class="learning-card-content">
@@ -112,13 +112,13 @@
                   <span class="playground-status">Coming soon</span>
                 </span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="data-structures">
                 <span class="learning-number">02</span>
                 <span class="learning-card-content">
                   <span class="learning-title">Data Structures</span>
                   <span class="learning-description">Explore arrays, linked lists, stacks, and queues.</span>
-                  <span class="playground-status">Coming soon</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
               <button class="learning-card" type="button" disabled>
                 <span class="learning-number">03</span>
@@ -184,13 +184,13 @@
                   <span class="playground-status">Coming soon</span>
                 </span>
               </button>
-              <button class="learning-card" type="button" disabled>
+              <button class="learning-card" type="button" data-page="sorting-algorithms">
                 <span class="learning-number">11</span>
                 <span class="learning-card-content">
                   <span class="learning-title">Sorting Algorithms</span>
                   <span class="learning-description">Compare how common methods order a list of values.</span>
-                  <span class="playground-status">Coming soon</span>
                 </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
               <button class="learning-card" type="button" disabled>
                 <span class="learning-number">12</span>
@@ -217,6 +217,34 @@
                 </span>
               </button>
             </section>
+          </section>
+
+          <section id="data-structures-screen" class="page-screen visualizer-page" hidden aria-labelledby="data-structures-title">
+            <div class="visualizer-heading">
+              <button class="button button-quiet" type="button" data-page="simulator">← Playground</button>
+              <div>
+                <p class="eyebrow">DATA STRUCTURES</p>
+                <h1 id="data-structures-title">Arrays, Linked Lists, Stacks &amp; Queues</h1>
+                <p class="page-lede">Explore structure operations step by step with interactive examples.</p>
+              </div>
+            </div>
+            <div class="visualizer-tabs" role="tablist" aria-label="Choose a data structure visualizer">
+              <button class="visualizer-tab active" type="button" role="tab" aria-selected="true" data-visualizer-src="/playgrounds/array_linked_list_visualizer.html" data-visualizer-title="Arrays and linked lists visualizer">Arrays &amp; Linked Lists</button>
+              <button class="visualizer-tab" type="button" role="tab" aria-selected="false" data-visualizer-src="/playgrounds/stack_queue_simulator.html" data-visualizer-title="Stacks and queues simulator">Stacks &amp; Queues</button>
+            </div>
+            <iframe id="data-structures-frame" class="visualizer-frame" src="/playgrounds/array_linked_list_visualizer.html" title="Arrays and linked lists visualizer" sandbox="allow-scripts"></iframe>
+          </section>
+
+          <section id="sorting-algorithms-screen" class="page-screen visualizer-page" hidden aria-labelledby="sorting-algorithms-title">
+            <div class="visualizer-heading">
+              <button class="button button-quiet" type="button" data-page="simulator">← Playground</button>
+              <div>
+                <p class="eyebrow">SORTING ALGORITHMS</p>
+                <h1 id="sorting-algorithms-title">Sorting Visualizer</h1>
+                <p class="page-lede">Set an array, choose an algorithm, and step through how it sorts.</p>
+              </div>
+            </div>
+            <iframe class="visualizer-frame sorting-visualizer-frame" src="/playgrounds/sorting_visualizer.html" title="Sorting algorithms visualizer" sandbox="allow-scripts"></iframe>
           </section>
 
           <section id="learning-screen" class="learning-screen" hidden aria-labelledby="learning-title">

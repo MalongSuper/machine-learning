@@ -18,8 +18,9 @@ custom data starts with 20 editable sample rows, and charts can limit plots to
 `public/concepts.json`; the Artificial Intelligence section includes Heuristic
 Functions illustrated with the 8-puzzle. Data Analytics includes an EDA pipeline,
 and Foundations illustrates the hierarchy from machine code to higher-level
-languages. The playground lists 14 upcoming algorithm, data-structure, and game
-demos in alphabetical order; model-based playgrounds will use custom data only.
+languages. The playground includes interactive array/linked-list, stack/queue,
+and sorting visualizers, plus 12 upcoming algorithm and game cards. Model-based
+playgrounds use custom data only.
 
 ## Run the app
 

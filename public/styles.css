@@ -207,7 +207,20 @@ td { padding: 9px 11px; color: #4d5a70; border-bottom: 1px solid #f0f2f6; font-s
 .learning-card-content { display: flex; flex: 1; flex-direction: column; gap: 8px; padding-top: 2px; }
 .learning-title { margin: 0; color: #25334b; font: 700 14px "Manrope", sans-serif; }
 .learning-description { color: #8490a4; font-size: 11px; line-height: 1.55; }
+.learning-arrow { margin: 2px 0 0 auto; color: #7f8da4; font-size: 17px; }
 .playground-status { align-self: flex-start; margin-top: 3px; padding: 4px 7px; color: #738098; border-radius: 5px; background: #f5f7fa; font-size: 9px; font-weight: 700; }
+.visualizer-page { padding-top: 25px; }
+.visualizer-heading { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 16px; }
+.visualizer-heading > .button { flex: 0 0 auto; }
+.visualizer-heading .eyebrow { margin-bottom: 5px; }
+.visualizer-heading h1 { margin-bottom: 7px; font-size: 23px; }
+.visualizer-heading .page-lede { margin-bottom: 0; }
+.visualizer-tabs { display: flex; gap: 7px; margin-bottom: 12px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+.visualizer-tab { min-height: 36px; padding: 0 13px; color: #69768c; border: 1px solid transparent; border-radius: 7px; background: transparent; font-size: 11px; font-weight: 700; }
+.visualizer-tab:hover { background: #f5f7ff; }
+.visualizer-tab.active { color: #405fc8; border-color: #dfe5ff; background: #eef1ff; }
+.visualizer-tab:focus-visible { outline: 3px solid rgba(70, 103, 232, .35); outline-offset: 2px; }
+.visualizer-frame { display: block; width: 100%; height: min(860px, calc(100vh - 170px)); min-height: 680px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
 .learning-screen { padding-top: 29px; }
 .learning-screen[data-mode="simulator"] [data-explorer-only] { display: none !important; }
 .learning-screen[data-mode="simulator"] [data-source]:not([data-source="custom"]),
@@ -280,6 +293,7 @@ td { padding: 9px 11px; color: #4d5a70; border-bottom: 1px solid #f0f2f6; font-s
   .home-card-cover { height: 100%; min-height: 142px; }
   .learning-card { min-height: 112px; }
   .learning-layout { grid-template-columns: 1fr; }
+  .visualizer-frame { height: 780px; min-height: 620px; }
   .concept-layout { grid-template-columns: 205px minmax(0, 1fr); gap: 16px; }
 }
 @media (max-width: 620px) {
@@ -336,6 +350,11 @@ td { padding: 9px 11px; color: #4d5a70; border-bottom: 1px solid #f0f2f6; font-s
   .learning-screen { padding-top: 23px; }
   .learning-screen-heading { align-items: flex-start; flex-direction: column-reverse; gap: 14px; }
   .learning-screen-heading h1 { font-size: 21px; }
+  .visualizer-heading { flex-direction: column-reverse; gap: 12px; }
+  .visualizer-heading h1 { font-size: 21px; }
+  .visualizer-tabs { overflow-x: auto; }
+  .visualizer-tab { white-space: nowrap; }
+  .visualizer-frame { height: 75vh; min-height: 560px; }
   .learning-layout .catalog-form { grid-template-columns: 1fr auto; }
   .learning-layout .catalog-form #provider-select { grid-column: 1 / -1; }
   .source-tab { padding: 0 4px; font-size: 9px; }

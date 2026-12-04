@@ -5,9 +5,12 @@ const elements = {
   homeScreen: document.querySelector("#home-screen"),
   introductionScreen: document.querySelector("#introduction-screen"),
   simulatorScreen: document.querySelector("#simulator-screen"),
+  dataStructuresScreen: document.querySelector("#data-structures-screen"),
+  sortingAlgorithmsScreen: document.querySelector("#sorting-algorithms-screen"),
   learningScreen: document.querySelector("#learning-screen"),
   learningTitle: document.querySelector("#learning-title"),
   backToMenu: document.querySelector("#back-to-menu"),
+  dataStructuresFrame: document.querySelector("#data-structures-frame"),
   fileInput: document.querySelector("#file-input"),
   sampleSelect: document.querySelector("#sample-select"),
   sampleLoad: document.querySelector("#sample-load"),
@@ -3350,6 +3353,8 @@ function showPage(page) {
   elements.homeScreen.hidden = page !== "home";
   elements.introductionScreen.hidden = page !== "introduction";
   elements.simulatorScreen.hidden = page !== "simulator";
+  elements.dataStructuresScreen.hidden = page !== "data-structures";
+  elements.sortingAlgorithmsScreen.hidden = page !== "sorting-algorithms";
   elements.conceptDetail.hidden = true;
   elements.conceptBrowser.hidden = false;
   if (page === "data-explorer") {
@@ -3863,6 +3868,18 @@ document.querySelectorAll("[data-page]").forEach((button) => {
   button.addEventListener("click", (event) => {
     event.preventDefault();
     showPage(button.dataset.page);
+  });
+});
+
+document.querySelectorAll(".visualizer-tab").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".visualizer-tab").forEach((tab) => {
+      const active = tab === button;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    elements.dataStructuresFrame.src = button.dataset.visualizerSrc;
+    elements.dataStructuresFrame.title = button.dataset.visualizerTitle;
   });
 });
 
