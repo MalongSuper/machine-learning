@@ -2,12 +2,12 @@
 
 An interactive introduction to machine learning with dataset exploration.
 The home screen includes the Machine Learning Studio cover and shortcuts to
-concept learning, data analysis, and model simulation. ML Key Concepts provides
-a separate filter for every unique concept tag: Artificial Intelligence, Data
-Analytics, Deep Learning, Foundations, Machine Learning, Natural Language
-Processing, and Statistics & Probability. Opening a flashcard shows an article
-with an explanation and SVG illustration. The Data Explorer accepts custom
-data, CSV uploads, Kaggle, and Hugging Face datasets,
+key machine learning concepts and a model-simulation playground. ML Key
+Concepts provides a separate filter for every unique concept tag: Artificial
+Intelligence, Data Analytics, Deep Learning, Foundations, Machine Learning,
+Natural Language Processing, and Statistics & Probability. Opening a flashcard
+shows an article with an explanation and SVG illustration. The Data Explorer
+accepts custom data, CSV uploads, Kaggle, and Hugging Face datasets,
 with 10-row table paging, column quality, filtering,
 and JavaScript-rendered visualizations. Filters support numeric comparisons and
 unique-label selection for text columns; the table is followed by numeric score
