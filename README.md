@@ -20,11 +20,9 @@ Functions illustrated with the 8-puzzle. Data Analytics includes an EDA pipeline
 and Foundations illustrates the hierarchy from machine code to higher-level
 languages. The playground includes interactive visualizers for 8-puzzle, data
 structures, data visualization, decision trees, graph theory, KMeans, KNN,
-linear regression, Logistic and Softmax Regression, maze search, sorting, SVM,
-TicTacToe Minimax, and tree structures. Logistic and Softmax Regression share
-one entry and simulator, with a model selector for both; SVM remains a separate
-entry backed by the same statistical-learning demo. Naive Bayes is still marked
-as coming soon.
+linear regression, Logistic and Softmax Regression, maze search, Naive Bayes,
+sorting, SVM, TicTacToe Minimax, and tree structures. Logistic and Softmax
+Regression share one entry with a model selector; SVM opens its own simulator.
 
 ## Run the app
 

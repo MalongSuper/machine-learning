@@ -36,7 +36,7 @@ const standalonePlaygrounds = {
     title: "Logistic and Softmax Regression",
     category: "STATISTICAL LEARNING",
     description: "Explore binary and multiclass classification with two regression models.",
-    src: "/playgrounds/statistical_learning_demo.html?model=logistic",
+    src: "/playgrounds/logistic_softmax_regression.html",
   },
   "maze-solver": {
     title: "Maze Solver",
@@ -44,11 +44,17 @@ const standalonePlaygrounds = {
     description: "Compare search algorithms and heuristics on a maze.",
     src: "/playgrounds/maze_solver.html",
   },
+  "naive-bayes": {
+    title: "Naive Bayes",
+    category: "NAIVE BAYES",
+    description: "Explore Multinomial, Gaussian, and Bernoulli Naive Bayes.",
+    src: "/playgrounds/naive_bayes_simulator.html",
+  },
   svm: {
     title: "SVM",
     category: "STATISTICAL LEARNING",
     description: "Explore support vectors, margins, and classification boundaries.",
-    src: "/playgrounds/statistical_learning_demo.html?model=svm",
+    src: "/playgrounds/svm.html",
   },
   tictactoe: {
     title: "TicTacToe Strategy Lab",
