@@ -74,6 +74,18 @@ const standalonePlaygrounds = {
     description: "Explore neural network training with an interactive visualizer.",
     src: "/playgrounds/16.html",
   },
+  rnn: {
+    title: "RNN",
+    category: "DEEP LEARNING",
+    description: "Forecast daily store sales with a recurrent neural network.",
+    src: "/playgrounds/20.html",
+  },
+  cnn: {
+    title: "CNN",
+    category: "DEEP LEARNING",
+    description: "Train a convolutional network and recognise handwritten digits.",
+    src: "/playgrounds/19.html",
+  },
 };
 
 const elements = {
