@@ -86,6 +86,12 @@ const standalonePlaygrounds = {
     description: "Train a convolutional network and recognise handwritten digits.",
     src: "/playgrounds/19.html",
   },
+  "reinforcement-learning": {
+    title: "Reinforcement Learning",
+    category: "REINFORCEMENT LEARNING",
+    description: "Train and compare agents as they learn to navigate a customizable maze.",
+    src: "/playgrounds/21.html",
+  },
 };
 
 const elements = {

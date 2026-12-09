@@ -21,8 +21,9 @@ and Foundations illustrates the hierarchy from machine code to higher-level
 languages. The playground includes interactive visualizers for 8-puzzle, data
 structures, data visualization, decision trees, graph theory, KMeans, KNN,
 linear regression, Logistic and Softmax Regression, maze search, Naive Bayes,
-sorting, SVM, TicTacToe Minimax, and tree structures. Logistic and Softmax
-Regression share one entry with a model selector; SVM opens its own simulator.
+reinforcement learning, sorting, SVM, TicTacToe Minimax, and tree structures.
+Logistic and Softmax Regression share one entry with a model selector; SVM
+opens its own simulator.
 
 ## Run the app
 
