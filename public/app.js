@@ -221,10 +221,15 @@ const elements = {
   mlTestSizeField: document.querySelector("#ml-test-size-field"),
   mlClustersField: document.querySelector("#ml-clusters-field"),
   mlClustersInput: document.querySelector("#ml-clusters-input"),
+  mlDbscanFields: document.querySelector("#ml-dbscan-fields"),
+  mlEpsInput: document.querySelector("#ml-eps-input"),
+  mlMinSamplesInput: document.querySelector("#ml-min-samples-input"),
+  mlAlgoDetails: document.querySelector("#ml-algo-details"),
   mlTestSize: document.querySelector("#ml-test-size"),
   mlUnsupervisedHint: document.querySelector("#ml-unsupervised-hint"),
   mlAlgorithmSelect: document.querySelector("#ml-algorithm-select"),
   mlAlgorithmDesc: document.querySelector("#ml-algorithm-desc"),
+  mlHyperparams: document.querySelector("#ml-hyperparams"),
   mlDataHead: document.querySelector("#ml-data-head"),
   mlDataBody: document.querySelector("#ml-data-body"),
   mlDataMeta: document.querySelector("#ml-data-meta"),
@@ -271,12 +276,12 @@ const ML_PAGE_SIZE = 10;
 const ML_TASK_HINTS = {
   classification: "Predict a class label. Datasets: Iris, Wine, Breast Cancer. Models: logistic & softmax regression, decision tree, random forest, gradient boosting, KNN, Naive Bayes, SVM, neural network.",
   regression: "Predict a continuous number. Datasets: Height & Weight, House Prices, Diabetes. Models: linear regression, decision tree, random forest, gradient boosting, KNN, SVR, neural network.",
-  clustering: "Group similar samples together (no target). Dataset: Customer Segmentation. Model: K-Means with your chosen k.",
+  clustering: "Group similar samples together (no target) and see how unseen test samples are assigned. Dataset: Customer Segmentation. Models: K-Means, DBSCAN, Agglomerative, Gaussian Mixture.",
 };
 const ML_MODELS_BY_TASK = {
   classification: ["logistic-regression", "softmax-regression", "decision-tree", "random-forest", "gradient-boosting", "knn", "naive-bayes", "svm", "neural-network"],
   regression: ["linear-regression", "decision-tree-reg", "random-forest-reg", "gradient-boosting-reg", "knn-reg", "svm-reg", "neural-network-reg"],
-  clustering: ["kmeans"],
+  clustering: ["kmeans", "dbscan", "agglomerative", "gaussian-mixture"],
 };
 let activeSource = "custom";
 let activeConceptCategory = "";
@@ -4213,9 +4218,14 @@ function resetMlState() {
 function clearMlResults() {
   mlModelId = null;
   mlResults = null;
+  mlSelectedTestIndex = -1;
   elements.mlResultsWrap.hidden = true;
   elements.mlPredictWrap.hidden = true;
   elements.mlPredictResult.textContent = "";
+  if (elements.mlAlgoDetails) {
+    elements.mlAlgoDetails.hidden = true;
+    elements.mlAlgoDetails.innerHTML = "";
+  }
 }
 
 function showMlNotice(message, kind = "success") {
@@ -4256,6 +4266,138 @@ function renderMlModelOptions() {
   if (initial) selectMlAlgorithm(initial);
 }
 
+const ML_HYPERPARAMS = {
+  "logistic-regression": [
+    { key: "C", label: "Regularization C", type: "number", value: "1", min: "0.01", step: "0.1" },
+    { key: "max_iter", label: "Max iterations", type: "number", value: "1000", min: "50", step: "50", parse: "int" },
+  ],
+  "softmax-regression": [
+    { key: "C", label: "Regularization C", type: "number", value: "1", min: "0.01", step: "0.1" },
+    { key: "max_iter", label: "Max iterations", type: "number", value: "1000", min: "50", step: "50", parse: "int" },
+  ],
+  "decision-tree": [
+    { key: "max_depth", label: "Max depth (blank = unlimited)", type: "number", value: "", min: "1", step: "1", parse: "int", optional: true },
+    { key: "min_samples_split", label: "Min samples to split", type: "number", value: "2", min: "2", step: "1", parse: "int" },
+  ],
+  "decision-tree-reg": [
+    { key: "max_depth", label: "Max depth (blank = unlimited)", type: "number", value: "", min: "1", step: "1", parse: "int", optional: true },
+    { key: "min_samples_split", label: "Min samples to split", type: "number", value: "2", min: "2", step: "1", parse: "int" },
+  ],
+  "random-forest": [
+    { key: "n_estimators", label: "Trees (n_estimators)", type: "number", value: "100", min: "1", step: "10", parse: "int" },
+    { key: "max_depth", label: "Max depth (blank = unlimited)", type: "number", value: "", min: "1", step: "1", parse: "int", optional: true },
+  ],
+  "random-forest-reg": [
+    { key: "n_estimators", label: "Trees (n_estimators)", type: "number", value: "100", min: "1", step: "10", parse: "int" },
+    { key: "max_depth", label: "Max depth (blank = unlimited)", type: "number", value: "", min: "1", step: "1", parse: "int", optional: true },
+  ],
+  "gradient-boosting": [
+    { key: "n_estimators", label: "Stages (n_estimators)", type: "number", value: "100", min: "1", step: "10", parse: "int" },
+    { key: "learning_rate", label: "Learning rate", type: "number", value: "0.1", min: "0.01", step: "0.01" },
+    { key: "max_depth", label: "Max depth", type: "number", value: "3", min: "1", step: "1", parse: "int" },
+  ],
+  "gradient-boosting-reg": [
+    { key: "n_estimators", label: "Stages (n_estimators)", type: "number", value: "100", min: "1", step: "10", parse: "int" },
+    { key: "learning_rate", label: "Learning rate", type: "number", value: "0.1", min: "0.01", step: "0.01" },
+    { key: "max_depth", label: "Max depth", type: "number", value: "3", min: "1", step: "1", parse: "int" },
+  ],
+  "knn": [
+    { key: "n_neighbors", label: "Neighbors (k)", type: "number", value: "5", min: "1", step: "1", parse: "int" },
+  ],
+  "knn-reg": [
+    { key: "n_neighbors", label: "Neighbors (k)", type: "number", value: "5", min: "1", step: "1", parse: "int" },
+  ],
+  "naive-bayes": [
+    { key: "var_smoothing", label: "Variance smoothing", type: "text", value: "1e-9" },
+  ],
+  "svm": [
+    { key: "C", label: "Regularization C", type: "number", value: "1", min: "0.01", step: "0.1" },
+    { key: "kernel", label: "Kernel", type: "select", value: "rbf", options: ["rbf", "linear", "poly", "sigmoid"] },
+    { key: "gamma", label: "Gamma (rbf/poly/sigmoid)", type: "text", value: "scale" },
+  ],
+  "svm-reg": [
+    { key: "C", label: "Regularization C", type: "number", value: "1", min: "0.01", step: "0.1" },
+    { key: "epsilon", label: "Epsilon (scaled target)", type: "number", value: "0.1", min: "0", step: "0.01" },
+  ],
+  "neural-network": [
+    { key: "hidden_layer_sizes", label: "Hidden layers (comma-separated)", type: "text", value: "64, 32", parse: "hiddenLayers" },
+    { key: "learning_rate_init", label: "Learning rate", type: "number", value: "0.001", min: "0.0001", step: "0.0005" },
+    { key: "max_iter", label: "Max iterations", type: "number", value: "500", min: "50", step: "50", parse: "int" },
+  ],
+  "neural-network-reg": [
+    { key: "hidden_layer_sizes", label: "Hidden layers (comma-separated)", type: "text", value: "64, 32", parse: "hiddenLayers" },
+    { key: "learning_rate_init", label: "Learning rate", type: "number", value: "0.001", min: "0.0001", step: "0.0005" },
+    { key: "max_iter", label: "Max iterations", type: "number", value: "500", min: "50", step: "50", parse: "int" },
+  ],
+};
+
+function renderMlHyperparameters() {
+  const wrap = elements.mlHyperparams;
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  const specs = ML_HYPERPARAMS[mlSelectedAlgorithm] || [];
+  wrap.hidden = !specs.length;
+  if (!specs.length) return;
+  const title = document.createElement("p");
+  title.className = "ml-hyperparams-title";
+  title.textContent = "Hyperparameters";
+  wrap.appendChild(title);
+  for (const spec of specs) {
+    const field = document.createElement("div");
+    field.className = "ml-field";
+    const label = document.createElement("label");
+    label.htmlFor = `ml-hp-${spec.key}`;
+    label.textContent = spec.label;
+    field.appendChild(label);
+    let input;
+    if (spec.type === "select") {
+      input = document.createElement("select");
+      for (const optionValue of spec.options || []) {
+        const option = document.createElement("option");
+        option.value = optionValue;
+        option.textContent = optionValue;
+        if (optionValue === spec.value) option.selected = true;
+        input.appendChild(option);
+      }
+    } else {
+      input = document.createElement("input");
+      input.type = spec.type;
+      input.value = spec.value || "";
+      if (spec.min) input.min = spec.min;
+      if (spec.step) input.step = spec.step;
+    }
+    input.id = `ml-hp-${spec.key}`;
+    field.appendChild(input);
+    wrap.appendChild(field);
+  }
+}
+
+function collectMlHyperparameters() {
+  const params = {};
+  for (const spec of ML_HYPERPARAMS[mlSelectedAlgorithm] || []) {
+    const input = document.querySelector(`#ml-hp-${spec.key}`);
+    if (!input) continue;
+    const raw = String(input.value).trim();
+    if (spec.optional && raw === "") continue;
+    if (raw === "") continue;
+    if (spec.type === "select") {
+      params[spec.key] = raw;
+    } else if (spec.parse === "hiddenLayers") {
+      const layers = raw.split(",").map((part) => parseInt(part.trim(), 10)).filter((n) => Number.isFinite(n) && n > 0);
+      if (layers.length) params[spec.key] = layers;
+    } else if (spec.parse === "int") {
+      const value = parseInt(raw, 10);
+      if (Number.isFinite(value)) params[spec.key] = value;
+    } else if (spec.type === "number" || spec.key === "var_smoothing") {
+      const value = Number(raw);
+      if (Number.isFinite(value)) params[spec.key] = value;
+    } else {
+      params[spec.key] = raw;
+    }
+  }
+  return params;
+}
+
 function selectMlAlgorithm(key) {
   mlSelectedAlgorithm = key || null;
   if (key) elements.mlAlgorithmSelect.value = key;
@@ -4264,9 +4406,11 @@ function selectMlAlgorithm(key) {
   const isClustering = mlTask === "clustering";
   elements.mlUnsupervisedHint.hidden = !isClustering;
   elements.mlTargetField.hidden = isClustering;
-  elements.mlTestSizeField.hidden = isClustering;
-  elements.mlClustersField.hidden = !isClustering;
+  elements.mlTestSizeField.hidden = false;
+  elements.mlClustersField.hidden = !isClustering || key === "dbscan";
+  elements.mlDbscanFields.hidden = !(isClustering && key === "dbscan");
   elements.mlTargetSelect.disabled = isClustering;
+  renderMlHyperparameters();
   if (!isClustering && mlDataset) {
     renderMlTargetOptions();
   } else if (isClustering) {
@@ -4546,6 +4690,14 @@ async function trainMlModel() {
   const testSize = parseFloat(elements.mlTestSize.value) || 0.2;
 
   const isBuiltIn = elements.mlDatasetSource.value === "sample" && mlDataset.name;
+  let hyperparameters = {};
+  if (isClustering) {
+    hyperparameters = mlSelectedAlgorithm === "dbscan"
+      ? { eps: parseFloat(elements.mlEpsInput.value) || 0.7, min_samples: parseInt(elements.mlMinSamplesInput.value, 10) || 5 }
+      : { n_clusters: parseInt(elements.mlClustersInput.value, 10) || 5 };
+  } else {
+    hyperparameters = collectMlHyperparameters();
+  }
   const payload = {
     command: "train",
     algorithm: mlSelectedAlgorithm,
@@ -4553,7 +4705,7 @@ async function trainMlModel() {
     csvData: isBuiltIn ? undefined : mlDataset.csv,
     targetColumn: targetColumn || undefined,
     testSize,
-    hyperparameters: isClustering ? { n_clusters: parseInt(elements.mlClustersInput.value, 10) || 5 } : {},
+    hyperparameters,
   };
 
   try {
@@ -4578,7 +4730,9 @@ async function trainMlModel() {
     elements.mlResultsWrap.hidden = false;
     elements.mlPredictWrap.hidden = false;
     setupMlPredictForm();
+    setMlDefaultSelection(result);
     drawMlVisualization();
+    renderMlAlgoDetails();
   } catch (error) {
     showMlNotice(error.message, "error");
     elements.mlTrainButton.disabled = false;
@@ -4601,9 +4755,11 @@ function renderMlResults(result) {
     if (metrics.recall != null) metricEntries.push({ label: "Recall", value: metrics.recall.toFixed(3) });
     if (metrics.f1 != null) metricEntries.push({ label: "F1 Score", value: metrics.f1.toFixed(3) });
   } else if (result.taskType === "clustering") {
-    if (metrics.inertia != null) metricEntries.push({ label: "Inertia", value: metrics.inertia.toFixed(4) });
-    if (metrics.silhouette != null) metricEntries.push({ label: "Silhouette", value: metrics.silhouette.toFixed(4) });
     if (metrics.clusters != null) metricEntries.push({ label: "Clusters", value: metrics.clusters });
+    if (metrics.inertia != null) metricEntries.push({ label: "Inertia", value: metrics.inertia.toFixed(2) });
+    if (metrics.silhouette != null) metricEntries.push({ label: "Silhouette", value: metrics.silhouette.toFixed(4) });
+    if (metrics.bic != null) metricEntries.push({ label: "BIC", value: Math.round(metrics.bic).toLocaleString(), small: true });
+    if (metrics.noiseRatio != null) metricEntries.push({ label: "Noise", value: `${(metrics.noiseRatio * 100).toFixed(1)}%` });
   }
   for (const entry of metricEntries) {
     const card = document.createElement("div");
@@ -4617,33 +4773,70 @@ function renderMlResults(result) {
   if (result.featureImportance && result.featureImportance.length) {
     elements.mlFeatureImportanceWrap.hidden = false;
     elements.mlFeatureImportance.innerHTML = "";
-    const maxImportance = Math.max(...result.featureImportance.map((item) => Math.abs(item.importance)), 0) || 1;
-    for (const item of result.featureImportance.slice(0, 8)) {
+    const sorted = [...result.featureImportance].sort((a, b) => Math.abs(b.importance) - Math.abs(a.importance));
+    const maxImportance = Math.abs(sorted[0].importance) || 1;
+    for (const item of sorted.slice(0, 10)) {
       const el = document.createElement("div");
       el.className = "ml-feature-item";
-      const width = Math.round((Math.abs(item.importance) / maxImportance) * 100);
-      el.innerHTML = `<span class="ml-feature-name">${item.feature}</span><div class="ml-feature-bar"><div class="ml-feature-bar-fill" style="width:${width}%"></div></div>`;
+      const pct = Math.round((Math.abs(item.importance) / maxImportance) * 100);
+      const name = document.createElement("span");
+      name.className = "ml-feature-name";
+      name.textContent = item.feature;
+      el.appendChild(name);
+      const bar = document.createElement("div");
+      bar.className = "ml-feature-bar";
+      const fill = document.createElement("div");
+      fill.className = "ml-feature-bar-fill";
+      fill.style.width = `${pct}%`;
+      bar.appendChild(fill);
+      el.appendChild(bar);
+      const value = document.createElement("span");
+      value.className = "ml-feature-value";
+      value.textContent = Number(item.importance).toFixed(3);
+      el.appendChild(value);
       elements.mlFeatureImportance.appendChild(el);
     }
   }
   if (result.predictions && result.predictions.length) {
     elements.mlPredictionsWrap.hidden = false;
     elements.mlPredictions.innerHTML = "";
-    const rows = [];
-    for (let i = 0; i < Math.min(result.predictions.length, 8); i++) {
-      rows.push(`<div style="display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #f0f2f6;font-size:11px"><span>Pred ${i + 1}</span><span>${result.predictions[i]}</span></div>`);
+    const actuals = result.actuals || [];
+    const count = Math.min(result.predictions.length, 8);
+    for (let i = 0; i < count; i++) {
+      const row = document.createElement("div");
+      const hasActual = actuals[i] !== undefined;
+      const correct = !hasActual || String(actuals[i]) === String(result.predictions[i]);
+      row.className = correct ? "ml-prediction-row" : "ml-prediction-row wrong";
+      const left = document.createElement("span");
+      left.textContent = hasActual ? `#${i + 1} · actual ${actuals[i]} → predicted ${result.predictions[i]}` : `Pred ${i + 1}: ${result.predictions[i]}`;
+      row.appendChild(left);
+      const mark = document.createElement("span");
+      mark.className = correct ? "ml-pred-mark ok" : "ml-pred-mark bad";
+      mark.textContent = hasActual ? (correct ? "✓ correct" : "✕ wrong") : "";
+      row.appendChild(mark);
+      elements.mlPredictions.appendChild(row);
     }
-    elements.mlPredictions.innerHTML = rows.join("");
   }
 }
 
 function setupMlPredictForm() {
   elements.mlPredictForm.innerHTML = "";
+  elements.mlPredictResult.innerHTML = "";
   if (!mlResults || !mlResults.featureNames) return;
+  const sampleRow = mlDataset && mlDataset.rows.length ? mlDataset.rows[0] : null;
   for (const feature of mlResults.featureNames) {
     const field = document.createElement("div");
     field.className = "ml-predict-field";
-    field.innerHTML = `<label>${feature}</label><input type="text" data-feature="${feature}" placeholder="${feature}">`;
+    const label = document.createElement("label");
+    label.textContent = feature;
+    field.appendChild(label);
+    const input = document.createElement("input");
+    input.type = "text";
+    input.dataset.feature = feature;
+    input.placeholder = feature;
+    if (sampleRow && sampleRow[feature] !== undefined) input.value = String(sampleRow[feature]);
+    input.addEventListener("input", () => input.classList.remove("invalid"));
+    field.appendChild(input);
     elements.mlPredictForm.appendChild(field);
   }
 }
@@ -4652,10 +4845,22 @@ async function predictMl() {
   if (!mlModelId) return;
   const features = {};
   const inputs = elements.mlPredictForm.querySelectorAll("input");
+  const missing = [];
   for (const input of inputs) {
     const raw = input.value.trim();
+    if (raw === "") {
+      missing.push(input.dataset.feature);
+      input.classList.add("invalid");
+      continue;
+    }
+    input.classList.remove("invalid");
     const numeric = Number(raw);
-    features[input.dataset.feature] = raw !== "" && Number.isFinite(numeric) ? numeric : raw;
+    features[input.dataset.feature] = Number.isFinite(numeric) ? numeric : raw;
+  }
+  if (missing.length) {
+    elements.mlPredictResult.textContent = `Fill in: ${missing.join(", ")}`;
+    elements.mlPredictResult.style.color = "#a63c3c";
+    return;
   }
   try {
     const response = await fetch("/api/ml/predict", {
@@ -4669,9 +4874,22 @@ async function predictMl() {
       elements.mlPredictResult.style.color = "#a63c3c";
       return;
     }
+    elements.mlPredictResult.innerHTML = "";
     const decodedRaw = result.decodedPredictions ? result.decodedPredictions[0] : result.predictions[0];
-    const decoded = typeof decodedRaw === "number" ? decodedRaw.toFixed(2) : decodedRaw;
-    elements.mlPredictResult.textContent = `Prediction: ${decoded}`;
+    const decoded = typeof decodedRaw === "number" ? Number(decodedRaw).toFixed(2) : decodedRaw;
+    const heading = document.createElement("div");
+    heading.textContent = `Prediction: ${decoded}`;
+    elements.mlPredictResult.appendChild(heading);
+    if (Array.isArray(result.probabilities) && result.probabilities.length && Array.isArray(result.classes)) {
+      const classes = mlResults && mlResults.visualization && mlResults.visualization.classes ? mlResults.visualization.classes : result.classes;
+      const probas = document.createElement("div");
+      probas.className = "ml-predict-probas";
+      probas.textContent = result.classes.map((cls, i) => {
+        const label = classes && classes[i] !== undefined ? classes[i] : cls;
+        return `${label}: ${((Number(result.probabilities[0][i]) || 0) * 100).toFixed(1)}%`;
+      }).join(" · ");
+      elements.mlPredictResult.appendChild(probas);
+    }
     elements.mlPredictResult.style.color = "#237b60";
   } catch (error) {
     elements.mlPredictResult.textContent = error.message;
@@ -4727,6 +4945,371 @@ function setMlVizLegend(items) {
   }
 }
 
+let mlSelectedTestIndex = -1;
+let mlVizTestScreen = [];
+
+function escHtml(value) {
+  return String(value === undefined || value === null ? "" : value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+function barRowsHtml(title, items) {
+  if (!items || !items.length) return "";
+  const rows = items.map((item) => {
+    const max = item.max !== undefined && item.max !== null ? item.max : Math.max(...items.map((entry) => Math.abs(entry.value || 0)), 0) || 1;
+    const pct = Math.max(0, Math.min(100, (Math.abs(item.value || 0) / max) * 100));
+    const display = item.display !== undefined ? item.display : formatVizValue(Number(item.value));
+    return `<div class="ml-bar-row"><span class="ml-bar-label" title="${escHtml(item.label)}">${escHtml(item.label)}</span><div class="ml-bar-track"><div class="ml-bar-fill" style="width:${pct.toFixed(1)}%;background:${item.color || "#4a68e4"}"></div></div><span class="ml-bar-value">${escHtml(display)}</span></div>`;
+  }).join("");
+  return `<h5>${escHtml(title)}</h5>${rows}`;
+}
+
+function signedBarsHtml(title, items) {
+  if (!items || !items.length) return "";
+  const maxAbs = Math.max(...items.map((entry) => Math.abs(entry.value || 0)), 0) || 1;
+  const rows = items.map((item) => {
+    const pct = Math.max(0, Math.min(100, (Math.abs(item.value || 0) / maxAbs) * 100));
+    const color = item.value >= 0 ? "#2563eb" : "#dc2626";
+    const display = item.display !== undefined ? item.display : Number(item.value).toFixed(3);
+    return `<div class="ml-bar-row"><span class="ml-bar-label" title="${escHtml(item.label)}">${escHtml(item.label)}</span><div class="ml-bar-track"><div class="ml-bar-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div><span class="ml-bar-value">${escHtml(display)}</span></div>`;
+  }).join("");
+  return `<h5>${escHtml(title)}</h5>${rows}`;
+}
+
+function stagedBarsHtml(title, values, invert) {
+  if (!values || !values.length) return "";
+  const notify = Math.min(...values);
+  const notifyMax = Math.max(...values);
+  const span = notifyMax - notify;
+  const bars = values.map((value, i) => {
+    let pct = 100;
+    if (span > 0) pct = invert ? 12 + (88 * (notifyMax - value)) / span : 12 + (88 * (value - notify)) / span;
+    return `<div class="ml-staged-bar${invert ? "" : ""}" style="height:${pct.toFixed(1)}%" title="Stage ${i + 1}: ${formatVizValue(Number(value))}"></div>`;
+  }).join("");
+  return `<h5>${escHtml(title)}</h5><div class="ml-staged-bars">${bars}</div>`;
+}
+
+function sparklineHtml(title, values) {
+  if (!values || values.length < 2) return "";
+  const width = 520; const height = 76; const pad = 8;
+  const min = Math.min(...values); const max = Math.max(...values);
+  const span = max - min || 1;
+  const points = values.map((value, i) => {
+    const x = pad + (i * (width - pad * 2)) / (values.length - 1);
+    const y = height - pad - ((Number(value) - min) / span) * (height - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  return `<h5>${escHtml(title)}</h5><svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" style="border:1px solid #edf0f5;border-radius:8px;background:#fbfcff"><polyline points="${points}" fill="none" stroke="#7c3aed" stroke-width="2"/></svg>`;
+}
+
+function activationBarsHtml(title, layers) {
+  if (!layers || !layers.length) return "";
+  let html = `<h5>${escHtml(title)}</h5>`;
+  layers.forEach((units, layerIndex) => {
+    if (!units || !units.length) return;
+    const max = Math.max(...units.map((v) => Math.abs(v)), 0) || 1;
+    const bars = units.map((value) => `<div class="ml-activation-bar" style="height:${Math.max(3, (Math.abs(value) / max) * 100).toFixed(1)}%" title="${formatVizValue(Number(value))}"></div>`).join("");
+    html += `<p class="ml-detail-hint" style="margin-top:8px">Hidden layer ${layerIndex + 1} · ${units.length} units (bar height ∝ activation)</p><div class="ml-activation-bars">${bars}</div>`;
+  });
+  return html;
+}
+
+function neighborTableHtml(neighbor, isRegression) {
+  if (!neighbor || !neighbor.indices || !neighbor.indices.length) return "";
+  const rows = neighbor.indices.map((trainIndex, i) => {
+    const label = neighbor.labels && neighbor.labels[i] !== undefined ? neighbor.labels[i] : "—";
+    return `<tr><td>${i + 1}</td><td>${formatVizValue(Number(neighbor.distances[i]))}</td><td>${escHtml(isRegression ? formatVizValue(Number(label)) : label)}</td></tr>`;
+  }).join("");
+  return `<h5>Nearest training neighbours (standardized distance)</h5><table class="ml-detail-table"><thead><tr><th>#</th><th>Distance</th><th>${isRegression ? "Target value" : "Neighbour class"}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function treeSvgHtml(tree, highlight) {
+  if (!tree || !tree.nodes || !tree.nodes.length) return "";
+  const byId = new Map(tree.nodes.map((node) => [node.id, node]));
+  const positions = new Map();
+  let leafCounter = 0;
+  function layout(id, depth) {
+    const node = byId.get(id);
+    if (!node) return { x: 0, depth };
+    if (!node.left || node.left < 0) {
+      const x = leafCounter * 104 + 56;
+      leafCounter += 1;
+      positions.set(id, { x, y: depth * 58 + 30, depth });
+      return { x, depth };
+    }
+    const left = layout(node.left, depth + 1);
+    const right = layout(node.right, depth + 1);
+    const x = (left.x + right.x) / 2;
+    positions.set(id, { x, y: depth * 58 + 30, depth });
+    return { x, depth: Math.max(left.depth, right.depth) };
+  }
+  const rootInfo = layout(tree.nodes[0].id, 0);
+  const width = Math.max(340, leafCounter * 104 + 24);
+  const height = (rootInfo.depth + 1) * 58 + 36;
+  let edges = "";
+  let boxes = "";
+  for (const node of tree.nodes) {
+    const pos = positions.get(node.id);
+    if (!pos) continue;
+    const active = highlight && highlight.has(node.id);
+    if (node.left && node.left >= 0 && positions.has(node.left)) {
+      const child = positions.get(node.left);
+      edges += `<line x1="${pos.x}" y1="${pos.y + 15}" x2="${child.x}" y2="${child.y - 15}" stroke="${active ? "#dc2626" : "#94a3b8"}" stroke-width="${active ? 2.4 : 1.3}"/>`;
+    }
+    if (node.right && node.right >= 0 && positions.has(node.right)) {
+      const child = positions.get(node.right);
+      edges += `<line x1="${pos.x}" y1="${pos.y + 15}" x2="${child.x}" y2="${child.y - 15}" stroke="${active ? "#dc2626" : "#94a3b8"}" stroke-width="${active ? 2.4 : 1.3}"/>`;
+    }
+  }
+  for (const node of tree.nodes) {
+    const pos = positions.get(node.id);
+    if (!pos) continue;
+    const active = highlight && highlight.has(node.id);
+    const isLeaf = !node.left || node.left < 0;
+    let label = "";
+    if (isLeaf) {
+      label = node.classLabel !== null && node.classLabel !== undefined
+        ? `${node.classLabel} ${Math.round((node.classProbability || 0) * 100)}%`
+        : `${formatVizValue(Number(node.value))}`;
+    } else {
+      const feature = String(node.feature || "").length > 15 ? `${String(node.feature).slice(0, 14)}…` : String(node.feature || "");
+      label = `${feature} ≤ ${formatVizValue(Number(node.threshold))}`;
+    }
+    boxes += `<g><rect x="${pos.x - 47}" y="${pos.y - 15}" width="94" height="30" rx="7" fill="${active ? "#fff1f2" : "#ffffff"}" stroke="${active ? "#dc2626" : "#cbd5e1"}" stroke-width="${active ? 2.2 : 1.2}"/><text x="${pos.x}" y="${pos.y + 4}" text-anchor="middle" font-size="9.5" fill="#1e293b">${escHtml(label)}</text></g>`;
+  }
+  return `<div class="ml-tree-wrap"><svg width="${width}" height="${height}">${edges}${boxes}</svg></div>`;
+}
+
+function dendrogramSvgHtml(merges) {
+  if (!merges || !merges.length) return "";
+  const nLeaves = merges.length + 1;
+  const width = Math.max(340, nLeaves * 7 + 24);
+  const height = 230;
+  const bottom = height - 18;
+  const top = 14;
+  const maxDist = Math.max(...merges.map((m) => Number(m[2]) || 0), 0) || 1;
+  const yFor = (dist) => bottom - (Number(dist) / maxDist) * (bottom - top);
+  const pos = new Map();
+  for (let i = 0; i < nLeaves; i += 1) pos.set(i, { x: 12 + i * 7 + 3, y: bottom });
+  let lines = "";
+  merges.forEach((merge, k) => {
+    const a = Number(merge[0]); const b = Number(merge[1]); const dist = Number(merge[2]) || 0;
+    const pa = pos.get(a); const pb = pos.get(b);
+    if (!pa || !pb) return;
+    const y = yFor(dist);
+    lines += `<line x1="${pa.x}" y1="${pa.y}" x2="${pa.x}" y2="${y}" stroke="#64748b" stroke-width="1.2"/>`;
+    lines += `<line x1="${pb.x}" y1="${pb.y}" x2="${pb.x}" y2="${y}" stroke="#64748b" stroke-width="1.2"/>`;
+    lines += `<line x1="${pa.x}" y1="${y}" x2="${pb.x}" y2="${y}" stroke="#64748b" stroke-width="1.2"/>`;
+    pos.set(nLeaves + k, { x: (pa.x + pb.x) / 2, y });
+  });
+  return `<div class="ml-dendro-wrap"><svg width="${width}" height="${height}">${lines}</svg></div>`;
+}
+
+function setMlDefaultSelection(result) {
+  mlSelectedTestIndex = -1;
+  const viz = result && result.visualization;
+  if (!viz || !Array.isArray(viz.testPoints) || !viz.testPoints.length) return;
+  if (viz.type === "classification") {
+    const wrongIndex = viz.testPoints.findIndex((point) => !point.correct);
+    mlSelectedTestIndex = wrongIndex >= 0 ? wrongIndex : 0;
+  } else {
+    mlSelectedTestIndex = 0;
+  }
+}
+
+function onMlVizCanvasClick(event) {
+  if (!mlVizTestScreen.length || !elements.mlVizCanvas) return;
+  const rect = elements.mlVizCanvas.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  let best = null;
+  let bestDist = 20;
+  for (const point of mlVizTestScreen) {
+    const dist = Math.hypot(point.x - x, point.y - y);
+    if (dist < bestDist) { bestDist = dist; best = point; }
+  }
+  if (best) {
+    mlSelectedTestIndex = best.index;
+    drawMlVisualization();
+    renderMlAlgoDetails();
+  }
+}
+
+function renderMlAlgoDetails() {
+  const el = elements.mlAlgoDetails;
+  if (!el) return;
+  const viz = mlResults && mlResults.visualization;
+  if (!viz) {
+    el.hidden = true;
+    el.innerHTML = "";
+    return;
+  }
+  const details = viz.details || {};
+  const algorithm = viz.algorithm || mlSelectedAlgorithm || "";
+  const algorithmTitle = (mlAlgorithms[algorithm] && mlAlgorithms[algorithm].title) || algorithm;
+  const sel = mlSelectedTestIndex >= 0 ? mlSelectedTestIndex : 0;
+  const sections = [`<h4>How ${escHtml(algorithmTitle)} decides — fitted-model evidence</h4>`];
+
+  if (viz.type === "classification" && Array.isArray(viz.testPoints) && viz.testPoints.length) {
+    const tp = viz.testPoints[sel] || viz.testPoints[0];
+    const confidence = tp.probabilities ? Math.max(...tp.probabilities.map((v) => Number(v) || 0)) : null;
+    sections.push(`<p class="ml-detail-line">Selected test sample <b>#${sel + 1}</b>: actual <b>${escHtml(tp.actual)}</b> → predicted <b>${escHtml(tp.predicted)}</b> — <b>${tp.correct ? "correct" : "incorrect"}</b>${confidence !== null ? ` · confidence <b>${(confidence * 100).toFixed(1)}%</b>` : ""}</p><p class="ml-detail-hint">Click any ringed test point in the plot to inspect that sample.</p>`);
+    if (tp.probabilities && viz.classes) {
+      sections.push(barRowsHtml("Class probabilities — predict_proba()", viz.classes.map((label, i) => ({ label, value: Number(tp.probabilities[i]) || 0, max: 1, display: `${((Number(tp.probabilities[i]) || 0) * 100).toFixed(1)}%`, color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length] }))));
+    }
+    if (algorithm === "logistic-regression" || algorithm === "softmax-regression") {
+      const coefData = details.coefficients;
+      if (coefData && coefData.rows && coefData.rows.length) {
+        const row = coefData.rows.find((entry) => String(entry.label) === String(tp.predicted)) || coefData.rows[0];
+        sections.push(signedBarsHtml(`Logistic weights for predicted class "${row.label}" (standardized features)`, coefData.features.map((feature, i) => ({ label: feature, value: Number(row.weights[i]) || 0 }))));
+        sections.push(`<p class="ml-detail-line">Intercept for this class: <b>${formatVizValue(Number(row.intercept))}</b>. Larger positive weights push the sigmoid/softmax score toward this class.</p>`);
+      }
+    } else if (algorithm === "knn") {
+      const neighbor = details.neighbors && details.neighbors[sel];
+      if (neighbor) {
+        sections.push(neighborTableHtml(neighbor, false));
+        const tally = {};
+        for (const label of neighbor.labels || []) tally[label] = (tally[label] || 0) + 1;
+        const tallyText = Object.entries(tally).map(([label, count]) => `${label} ×${count}`).join(" · ");
+        sections.push(`<p class="ml-detail-line">Majority vote among the ${details.nNeighbors || neighbor.labels.length} nearest training neighbours: <b>${escHtml(tallyText)}</b> → predicted <b>${escHtml(tp.predicted)}</b>.</p>`);
+      }
+    } else if (algorithm === "decision-tree") {
+      const path = new Set(details.paths && details.paths[sel] ? details.paths[sel] : []);
+      sections.push(`<p class="ml-detail-line">Decision path for the selected sample follows <b>${path.size} nodes</b> down to leaf <b>${escHtml(details.leaves && details.leaves[sel] !== undefined ? details.leaves[sel] : "—")}</b> (highlighted in red). Each box shows the fitted split condition.</p>`);
+      sections.push(treeSvgHtml(details.tree, path));
+    } else if (algorithm === "random-forest") {
+      const votes = details.votesByTest && details.votesByTest[sel];
+      if (votes && viz.classes) {
+        sections.push(barRowsHtml(`Individual tree votes (${details.nTrees || votes.reduce((a, b) => a + b, 0)} trees)`, viz.classes.map((label, i) => ({ label, value: Number(votes[i]) || 0, max: details.nTrees || Math.max(...votes), display: `${votes[i]} trees`, color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length] }))));
+      }
+      if (details.treeAccuracies && details.treeAccuracies.length) {
+        const accs = details.treeAccuracies.map((v) => Number(v));
+        const mean = accs.reduce((a, b) => a + b, 0) / accs.length;
+        sections.push(`<p class="ml-detail-line">Per-tree test accuracy: mean <b>${(mean * 100).toFixed(1)}%</b>, weakest tree ${(Math.min(...accs) * 100).toFixed(1)}%, strongest ${(Math.max(...accs) * 100).toFixed(1)}%. The forest prediction is the majority vote above.</p>`);
+      }
+    } else if (algorithm === "gradient-boosting") {
+      if (details.stagedAccuracy && details.stagedAccuracy.length) {
+        sections.push(stagedBarsHtml("Test accuracy after each boosting stage (staged_predict)", details.stagedAccuracy.map((v) => Number(v)), false));
+        sections.push(`<p class="ml-detail-line">Final stage accuracy <b>${(Number(details.stagedAccuracy[details.stagedAccuracy.length - 1]) * 100).toFixed(1)}%</b> after ${details.nStages || details.stagedAccuracy.length} sequential trees. Each new tree corrects the ensemble's remaining errors.</p>`);
+      }
+    } else if (algorithm === "naive-bayes") {
+      if (details.priors && viz.classes) {
+        sections.push(barRowsHtml("Class priors P(class)", viz.classes.map((label, i) => ({ label, value: Number(details.priors[i]) || 0, max: 1, display: `${((Number(details.priors[i]) || 0) * 100).toFixed(1)}%`, color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length] }))));
+      }
+      if (details.means && details.vars && details.features) {
+        const shown = details.features.slice(0, 4);
+        const header = `<tr><th>Class</th>${shown.map((f) => `<th>${escHtml(f)} · mean ± sd</th>`).join("")}</tr>`;
+        const body = viz.classes.map((label, ci) => `<tr><td><b>${escHtml(label)}</b></td>${shown.map((unused, fi) => {
+          const featureIndex = details.features.indexOf(unused);
+          const sd = Math.sqrt(Math.max(0, Number(details.vars[ci][featureIndex]) || 0));
+          return `<td>${formatVizValue(Number(details.means[ci][featureIndex]))} ± ${formatVizValue(sd)}</td>`;
+        }).join("")}</tr>`).join("");
+        sections.push(`<h5>Feature likelihoods — Gaussian mean ± sd per class (first ${shown.length} features)</h5><table class="ml-detail-table"><thead>${header}</thead><tbody>${body}</tbody></table><p class="ml-detail-hint">Naive Bayes multiplies prior × per-feature Gaussian likelihoods to get the posteriors above.</p>`);
+      }
+    } else if (algorithm === "svm") {
+      if (details.supportCounts && viz.classes) {
+        sections.push(viz.classes.map((label, i) => `<span class="ml-detail-chip">${escHtml(label)}: ${details.supportCounts[i] || 0} support vectors</span>`).join(""));
+      }
+      if (Array.isArray(tp.scores) && tp.scores.length) {
+        if (tp.scores.length === 1) {
+          sections.push(`<p class="ml-detail-line">Signed decision score <b>${Number(tp.scores[0]).toFixed(3)}</b>: the sign selects the predicted side of the hyperplane and |score| is the signed distance to the margin (scores near 0 are the least confident).</p>`);
+        } else if (viz.classes && tp.scores.length === viz.classes.length) {
+          sections.push(signedBarsHtml("Decision scores per class (decision_function)", viz.classes.map((label, i) => ({ label, value: Number(tp.scores[i]) || 0 }))));
+        } else {
+          sections.push(`<p class="ml-detail-line">Pairwise decision scores: <b>${tp.scores.map((v) => Number(v).toFixed(2)).join(", ")}</b>.</p>`);
+        }
+      }
+      sections.push(`<p class="ml-detail-hint">Ringed points in the plot are the ${details.nSupport || 0} support vectors — the training samples closest to the decision boundary that define the margins.</p>`);
+    } else if (algorithm === "neural-network") {
+      if (details.layerSizes) {
+        sections.push(`<p class="ml-detail-line">Network layers: <b>${details.layerSizes.join(" → ")}</b>.</p>`);
+      }
+      sections.push(activationBarsHtml("Hidden-layer activations for the selected sample (forward pass)", details.hiddenActivationsByTest && details.hiddenActivationsByTest[sel]));
+      sections.push(`<p class="ml-detail-hint">The output layer turns the last hidden activations into the class probabilities shown above.</p>`);
+    }
+  } else if (viz.type === "regression" && Array.isArray(viz.testPoints) && viz.testPoints.length) {
+    const tp = viz.testPoints[sel] || viz.testPoints[0];
+    sections.push(`<p class="ml-detail-line">Selected test sample <b>#${sel + 1}</b>: actual <b>${escHtml(formatVizValue(Number(tp.actual)))}</b>, predicted <b>${escHtml(formatVizValue(Number(tp.predicted)))}</b>, residual <b>${escHtml(formatVizValue(Number(tp.residual)))}</b>.</p><p class="ml-detail-hint">Click any test point in the plot to inspect that sample.</p>`);
+    if (algorithm === "linear-regression") {
+      const coefData = details.coefficients;
+      if (coefData) {
+        sections.push(signedBarsHtml("Regression coefficients (standardized features)", coefData.features.map((feature, i) => ({ label: feature, value: Number(coefData.weights[i]) || 0 }))));
+        sections.push(`<p class="ml-detail-line">Intercept: <b>${formatVizValue(Number(coefData.intercept))}</b>. Prediction = intercept + Σ weight × standardized feature.</p>`);
+      }
+    } else if (algorithm === "decision-tree-reg") {
+      const path = new Set(details.paths && details.paths[sel] ? details.paths[sel] : []);
+      sections.push(`<p class="ml-detail-line">The selected sample reaches leaf <b>${escHtml(details.leaves && details.leaves[sel] !== undefined ? details.leaves[sel] : "—")}</b> through ${path.size} fitted splits (red path); the leaf value is its prediction.</p>`);
+      sections.push(treeSvgHtml(details.tree, path));
+    } else if (algorithm === "random-forest-reg") {
+      const preds = details.treePredictionsByTest && details.treePredictionsByTest[sel];
+      if (preds && preds.length) {
+        const mean = preds.reduce((a, b) => a + Number(b), 0) / preds.length;
+        const variance = preds.reduce((a, b) => a + (Number(b) - mean) ** 2, 0) / preds.length;
+        sections.push(`<span class="ml-detail-chip">${details.nTrees || preds.length} trees</span><span class="ml-detail-chip">min ${escHtml(formatVizValue(Math.min(...preds.map(Number))))}</span><span class="ml-detail-chip">mean ${escHtml(formatVizValue(mean))}</span><span class="ml-detail-chip">max ${escHtml(formatVizValue(Math.max(...preds.map(Number))))}</span><span class="ml-detail-chip">sd ${escHtml(formatVizValue(Math.sqrt(variance)))}</span>`);
+        sections.push(`<p class="ml-detail-line">The forest prediction is the <b>average of all individual tree predictions</b> (vertical whiskers in the plot). Actual value: <b>${escHtml(formatVizValue(Number(tp.actual)))}</b>.</p>`);
+      }
+    } else if (algorithm === "gradient-boosting-reg") {
+      if (details.stagedRmse && details.stagedRmse.length) {
+        sections.push(stagedBarsHtml("Test RMSE after each boosting stage (lower is better)", details.stagedRmse.map((v) => Number(v)), true));
+      }
+      sections.push(sparklineHtml("Accumulated prediction for the selected sample, stage by stage", details.stagedPredictionsByTest && details.stagedPredictionsByTest[sel]));
+      sections.push(`<p class="ml-detail-line">Each stage adds one shallow tree's correction to the running prediction; the curve converges toward the actual value.</p>`);
+    } else if (algorithm === "knn-reg") {
+      const neighbor = details.neighbors && details.neighbors[sel];
+      if (neighbor) {
+        sections.push(neighborTableHtml(neighbor, true));
+        const values = (neighbor.labels || []).map(Number);
+        const mean = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+        sections.push(`<p class="ml-detail-line">Prediction = mean of the ${values.length} neighbour targets = <b>${escHtml(formatVizValue(mean))}</b> (model predicted <b>${escHtml(formatVizValue(Number(tp.predicted)))}</b>).</p>`);
+      }
+    } else if (algorithm === "svm-reg") {
+      sections.push(`<span class="ml-detail-chip">ε = ${escHtml(formatVizValue(Number(details.epsilon)))}</span><span class="ml-detail-chip">${details.nSupport || 0} support vectors</span>`);
+      sections.push(`<p class="ml-detail-line">Support Vector Regression tolerates errors inside the ε-insensitive tube (shaded band around the perfect-prediction diagonal). The selected sample's residual is <b>${escHtml(formatVizValue(Number(tp.residual)))}</b> — ${Math.abs(Number(tp.residual)) <= Number(details.epsilon || 0) ? "inside the tube." : "outside the tube."}</p>`);
+    } else if (algorithm === "neural-network-reg") {
+      if (details.layerSizes) sections.push(`<p class="ml-detail-line">Network layers: <b>${details.layerSizes.join(" → ")}</b> (single output unit = predicted value).</p>`);
+      sections.push(activationBarsHtml("Hidden-layer activations for the selected sample (forward pass)", details.hiddenActivationsByTest && details.hiddenActivationsByTest[sel]));
+    }
+  } else if (viz.type === "clustering" && Array.isArray(viz.testPoints) && viz.testPoints.length) {
+    const tp = viz.testPoints[sel] || viz.testPoints[0];
+    const clusterLabel = Number(tp.cluster) === -1 ? "Noise (−1)" : `Cluster ${tp.cluster}`;
+    sections.push(`<p class="ml-detail-line">Selected test sample (dataset row <b>#${Number(tp.index) + 1}</b>) is assigned to <b>${escHtml(clusterLabel)}</b> by the fitted model.</p><p class="ml-detail-hint">Click any ringed test point in the plot to inspect its assignment.</p>`);
+    if (tp.probabilities) {
+      sections.push(barRowsHtml("Cluster membership probabilities (predict_proba)", tp.probabilities.map((value, i) => ({ label: `Cluster ${i}`, value: Number(value) || 0, max: 1, display: `${((Number(value) || 0) * 100).toFixed(1)}%`, color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length] }))));
+    }
+    if (tp.distances && viz.centroids && viz.centroids.length) {
+      sections.push(barRowsHtml("Distance to each centroid (standardized space)", tp.distances.map((value, i) => ({ label: `Cluster ${viz.centroids[i] ? viz.centroids[i].cluster : i}`, value: Number(value) || 0, display: formatVizValue(Number(value)), color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length] }))));
+      const nearest = tp.distances.indexOf(Math.min(...tp.distances.map(Number)));
+      sections.push(`<p class="ml-detail-line">Nearest centroid is <b>Cluster ${viz.centroids[nearest] ? viz.centroids[nearest].cluster : nearest}</b> — that is the assigned cluster.</p>`);
+    }
+    if (tp.nearestCoreDistance !== null && tp.nearestCoreDistance !== undefined) {
+      sections.push(`<p class="ml-detail-line">Nearest DBSCAN core sample is <b>${Number(tp.nearestCoreDistance).toFixed(3)}</b> away (standardized space); the test sample inherits that core point's cluster.</p>`);
+    }
+    if (algorithm === "dbscan") {
+      const counts = details.roleCounts || {};
+      sections.push(`<span class="ml-detail-chip">Core: ${counts.core || 0}</span><span class="ml-detail-chip">Border: ${counts.border || 0}</span><span class="ml-detail-chip">Noise: ${counts.noise || 0}</span><span class="ml-detail-chip">eps: ${escHtml(formatVizValue(Number(details.eps)))}</span><span class="ml-detail-chip">min_samples: ${escHtml(details.minSamples)}</span>`);
+      sections.push(`<p class="ml-detail-hint">Core points have at least min_samples neighbours within eps; border points are reachable from a core point. Ringed points are unseen test samples assigned via their nearest core sample.</p>`);
+    } else if (algorithm === "agglomerative") {
+      sections.push(`<p class="ml-detail-line">Hierarchical merges on the training split (linkage: ${escHtml(details.linkage || "ward")}):</p>`);
+      sections.push(dendrogramSvgHtml(details.dendrogram));
+      sections.push(`<p class="ml-detail-hint">Cutting this dendrogram at ${details.nClusters || "—"} clusters gives the fitted groups. Test samples join the cluster whose centroid is nearest.</p>`);
+    } else if (algorithm === "gaussian-mixture" && details.weights) {
+      sections.push(barRowsHtml("Mixture weights (prior per component)", details.weights.map((value, i) => ({ label: `Cluster ${i}`, value: Number(value) || 0, max: 1, display: `${((Number(value) || 0) * 100).toFixed(1)}%`, color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length] }))));
+    } else if (algorithm === "kmeans") {
+      const m = mlResults.metrics || {};
+      sections.push(`<p class="ml-detail-line">K-Means assigns each test sample to its <b>nearest centroid</b> (✕ in the plot). Training inertia: <b>${m.inertia !== undefined ? formatVizValue(Number(m.inertia)) : "—"}</b>, silhouette: <b>${m.silhouette !== undefined && m.silhouette !== null ? Number(m.silhouette).toFixed(3) : "—"}</b>.</p>`);
+    }
+  }
+
+  if (viz && Array.isArray(viz.testPoints) && viz.testPoints.length > 1) {
+    const total = viz.testPoints.length;
+    const prevDisabled = sel <= 0 ? " disabled" : "";
+    const nextDisabled = sel >= total - 1 ? " disabled" : "";
+    sections.push(`<p class="ml-detail-line"><button type="button" class="ml-detail-nav" data-ml-nav="-1"${prevDisabled}>‹ Prev sample</button><button type="button" class="ml-detail-nav" data-ml-nav="1"${nextDisabled}>Next sample ›</button> <span class="ml-detail-hint">sample ${sel + 1} of ${total} — or click a ringed point in the plot</span></p>`);
+  }
+
+  el.innerHTML = sections.join("");
+  el.hidden = false;
+}
+
 function drawMlVisualization() {
   const canvas = elements.mlVizCanvas;
   if (!canvas) return;
@@ -4742,6 +5325,7 @@ function drawMlVisualization() {
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = "#fbfcff";
   ctx.fillRect(0, 0, width, height);
+  mlVizTestScreen = [];
 
   const titleEl = elements.mlVizTitle;
   const captionEl = elements.mlVizCaption;
@@ -4791,6 +5375,20 @@ function drawMlVisualization() {
     return { sx, sy };
   }
 
+  function finishAxes(xLabel, yLabel) {
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.strokeRect(margin.left, margin.top, plotW, plotH);
+    ctx.fillStyle = "#4d5a70";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(xLabel, margin.left + plotW / 2, height - 8);
+    ctx.save();
+    ctx.translate(14, margin.top + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+  }
+
   function dot(sx, sy, px, py, color, radius, alpha) {
     ctx.save();
     ctx.globalAlpha = alpha === undefined ? 0.8 : alpha;
@@ -4813,109 +5411,226 @@ function drawMlVisualization() {
     ctx.restore();
   }
 
-  function finishAxes(sx, sy, xRange, yRange, xLabel, yLabel) {
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.strokeRect(margin.left, margin.top, plotW, plotH);
-    ctx.fillStyle = "#4d5a70";
-    ctx.font = "600 11px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(xLabel, margin.left + plotW / 2, height - 8);
+  function ring(sx, sy, px, py, radius, color, lineWidth) {
     ctx.save();
-    ctx.translate(14, margin.top + plotH / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText(yLabel, 0, 0);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth || 1.5;
+    ctx.beginPath();
+    ctx.arc(sx(px), sy(py), radius, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
   }
 
   const viz = mlResults && mlResults.visualization ? mlResults.visualization : null;
-  const datasetRows = mlDataset.rows;
+  const algorithmTitle = (mlAlgorithms[viz && viz.algorithm] && mlAlgorithms[viz.algorithm].title) || (viz && viz.algorithm) || "";
 
-  // --- Model view: classification scatter with test overlays ---
-  if (viz && viz.type === "classification" && Array.isArray(viz.testPoints) && viz.testPoints.length) {
-    const targetColumn = elements.mlTargetSelect.value || mlResults.targetColumn || mlDataset.columns[mlDataset.columns.length - 1];
-    const classes = [];
-    for (const row of datasetRows) {
-      const label = String(row[targetColumn]);
-      if (!classes.includes(label)) classes.push(label);
+  // --- Classification: decision regions from the fitted model ---
+  if (viz && viz.type === "classification" && viz.grid && viz.testPoints && viz.testPoints.length) {
+    const grid = viz.grid;
+    const xRange = [Number(grid.xMin), Number(grid.xMax)];
+    const yRange = [Number(grid.yMin), Number(grid.yMax)];
+    const xLabel = viz.projection ? viz.projection.xLabel : viz.xFeature;
+    const yLabel = viz.projection ? viz.projection.yLabel : viz.yFeature;
+    const { sx, sy } = drawAxes(xRange, yRange, xLabel, yLabel);
+    const cellW = (xRange[1] - xRange[0]) / grid.nx;
+    const cellH = (yRange[1] - yRange[0]) / grid.ny;
+    ctx.save();
+    for (let row = 0; row < grid.ny; row += 1) {
+      for (let col = 0; col < grid.nx; col += 1) {
+        const winner = grid.winners[row * grid.nx + col];
+        if (winner === undefined || winner < 0) continue;
+        let alpha = 0.2;
+        if (grid.confidence && grid.confidence[row * grid.nx + col] !== null && grid.confidence[row * grid.nx + col] !== undefined) {
+          alpha = 0.1 + 0.5 * Number(grid.confidence[row * grid.nx + col]);
+        } else if (grid.scoresBinary && grid.scoresBinary[row * grid.nx + col] !== null && grid.scoresBinary[row * grid.nx + col] !== undefined) {
+          alpha = 0.14 + 0.45 * Math.min(1, Math.abs(Number(grid.scoresBinary[row * grid.nx + col])) / 2);
+        }
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = ML_VIZ_COLORS[winner % ML_VIZ_COLORS.length];
+        const cellX = xRange[0] + col * cellW;
+        const cellY = yRange[0] + row * cellH;
+        ctx.fillRect(sx(cellX), sy(cellY + cellH), cellW * ((xRange[1] - xRange[0]) / plotW) + 1, cellH * ((yRange[1] - yRange[0]) / plotH) + 1);
+      }
     }
-    const colorFor = (label) => ML_VIZ_COLORS[Math.max(0, classes.indexOf(String(label))) % ML_VIZ_COLORS.length];
-    const xs = datasetRows.map((r) => Number(r[viz.xFeature])).concat(viz.testPoints.map((p) => Number(p.x)));
-    const ys = datasetRows.map((r) => Number(r[viz.yFeature])).concat(viz.testPoints.map((p) => Number(p.y)));
-    const xRange = paddedRange(xs); const yRange = paddedRange(ys);
-    const { sx, sy } = drawAxes(xRange, yRange, viz.xFeature, viz.yFeature);
-    for (const row of datasetRows) {
-      const px = Number(row[viz.xFeature]); const py = Number(row[viz.yFeature]);
-      if (Number.isFinite(px) && Number.isFinite(py)) dot(sx, sy, px, py, colorFor(row[targetColumn]), 4, 0.5);
+    ctx.restore();
+
+    const trainPoints = viz.trainPoints || [];
+    for (const point of trainPoints) {
+      dot(sx, sy, Number(point.x), Number(point.y), ML_VIZ_COLORS[(point.classIndex || 0) % ML_VIZ_COLORS.length], 2.6, 0.45);
     }
-    let wrong = 0;
-    for (const point of viz.testPoints) {
-      const px = Number(point.x); const py = Number(point.y);
-      if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+
+    if (viz.algorithm === "knn" && mlSelectedTestIndex >= 0 && viz.details && viz.details.neighbors && viz.details.neighbors[mlSelectedTestIndex]) {
+      const selected = viz.testPoints[mlSelectedTestIndex];
+      const neighbor = viz.details.neighbors[mlSelectedTestIndex];
       ctx.save();
-      ctx.strokeStyle = "#111827"; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(sx(px), sy(py), 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "#ea580c";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 3]);
+      for (const trainIndex of neighbor.indices || []) {
+        const trainPoint = trainPoints[trainIndex];
+        if (!trainPoint) continue;
+        ctx.beginPath();
+        ctx.moveTo(sx(Number(selected.x)), sy(Number(selected.y)));
+        ctx.lineTo(sx(Number(trainPoint.x)), sy(Number(trainPoint.y)));
+        ctx.stroke();
+        ring(sx, sy, Number(trainPoint.x), Number(trainPoint.y), 6, "#ea580c", 1.8);
+      }
       ctx.restore();
-      if (String(point.actual) !== String(point.predicted)) { wrong += 1; cross(sx, sy, px, py, 5, "#dc2626", 2); }
     }
-    finishAxes(sx, sy, xRange, yRange, viz.xFeature, viz.yFeature);
-    titleEl.textContent = "Classification — test predictions on the dataset";
-    captionEl.textContent = `${viz.xFeature} vs ${viz.yFeature} for "${mlDatasetName}". Points are coloured by the actual ${targetColumn}; rings are test samples and a red ✕ marks a misclassified test sample (${wrong} of ${viz.testPoints.length}).`;
-    setMlVizLegend([
-      ...classes.map((label, i) => ({ color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length], label })),
-      { x: true, label: "Misclassified test sample" },
-    ]);
+
+    if (viz.algorithm === "svm" && viz.details && viz.details.supportVectors) {
+      for (const svPoint of viz.details.supportVectors) {
+        dot(sx, sy, Number(svPoint.x), Number(svPoint.y), ML_VIZ_COLORS[(svPoint.classIndex || 0) % ML_VIZ_COLORS.length], 5, 0.35);
+        ring(sx, sy, Number(svPoint.x), Number(svPoint.y), 6.5, "#111827", 1.6);
+      }
+    }
+
+    viz.testPoints.forEach((point, index) => {
+      const px = Number(point.x); const py = Number(point.y);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+      const selected = index === mlSelectedTestIndex;
+      dot(sx, sy, px, py, ML_VIZ_COLORS[(point.actualIdx || 0) % ML_VIZ_COLORS.length], 4.2, 0.95);
+      ring(sx, sy, px, py, selected ? 10 : 7, selected ? "#dc2626" : "#111827", selected ? 2.2 : 1.4);
+      if (!point.correct) cross(sx, sy, px, py, 5, "#dc2626", 2);
+      mlVizTestScreen.push({ x: sx(px), y: sy(py), index });
+    });
+
+    finishAxes(xLabel, yLabel);
+    const wrong = viz.testPoints.filter((point) => !point.correct).length;
+    titleEl.textContent = `Classification decision regions — ${algorithmTitle}`;
+    const projectionText = viz.projection && viz.projection.method === "pca"
+      ? `Axes are principal components fitted on the training split (visualization only — predictions use the original features, mapped back through the inverse PCA for the grid)`
+      : `Axes are the original standardized features`;
+    captionEl.textContent = `Background shading is the fitted ${algorithmTitle} model's predicted class at every location; deeper shading = higher confidence where probabilities exist. Small dots are training samples coloured by true class; ringed points are test samples (red ✕ = misclassified, ${wrong} of ${viz.testPoints.length}). ${projectionText}. Click a test point to see how the model decided.`;
+    const legendItems = (viz.classes || []).map((label, i) => ({ color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length], label }));
+    if (viz.algorithm === "svm") legendItems.push({ color: "#111827", label: "Support vector" });
+    if (viz.algorithm === "knn") legendItems.push({ color: "#ea580c", label: "Nearest neighbour of selected sample" });
+    legendItems.push({ x: true, label: "Misclassified test sample" });
+    setMlVizLegend(legendItems);
     return;
   }
 
-  // --- Model view: regression parity plot ---
-  if (viz && viz.type === "regression" && Array.isArray(viz.testPoints) && viz.testPoints.length) {
-    const targetColumn = mlResults.targetColumn || "target";
+  // --- Regression: parity plot with algorithm overlays ---
+  if (viz && viz.type === "regression" && viz.testPoints && viz.testPoints.length) {
+    const targetColumn = viz.targetColumn || mlResults.targetColumn || "target";
     const actuals = viz.testPoints.map((p) => Number(p.actual));
-    const predicted = viz.testPoints.map((p) => Number(p.predicted));
-    const both = paddedRange(actuals.concat(predicted));
+    const predictedVals = viz.testPoints.map((p) => Number(p.predicted));
+    const both = paddedRange(actuals.concat(predictedVals));
     const { sx, sy } = drawAxes(both, both, `Actual ${targetColumn}`, `Predicted ${targetColumn}`);
+    const details = viz.details || {};
+    if (viz.algorithm === "svm-reg" && details.epsilon !== undefined && details.epsilon !== null) {
+      const eps = Number(details.epsilon) || 0;
+      const lo = both[0]; const hi = both[1];
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = "#9333ea";
+      ctx.beginPath();
+      ctx.moveTo(sx(lo), sy(lo + eps));
+      ctx.lineTo(sx(hi - eps), sy(hi));
+      ctx.lineTo(sx(hi), sy(hi - eps));
+      ctx.lineTo(sx(lo + eps), sy(lo));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.save();
     ctx.strokeStyle = "#94a3b8"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(sx(both[0]), sy(both[0])); ctx.lineTo(sx(both[1]), sy(both[1])); ctx.stroke();
     ctx.restore();
-    viz.testPoints.forEach((point) => {
+
+    if (viz.algorithm === "random-forest-reg" && details.treePredictionsByTest) {
+      viz.testPoints.forEach((point, index) => {
+        const preds = details.treePredictionsByTest[index] || [];
+        if (!preds.length) return;
+        const values = preds.map(Number);
+        const px = Number(point.actual);
+        ctx.save();
+        ctx.strokeStyle = index === mlSelectedTestIndex ? "#2563eb" : "#93c5fd";
+        ctx.lineWidth = index === mlSelectedTestIndex ? 2.4 : 1.6;
+        ctx.globalAlpha = 0.75;
+        ctx.beginPath(); ctx.moveTo(sx(px), sy(Math.min(...values))); ctx.lineTo(sx(px), sy(Math.max(...values))); ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    viz.testPoints.forEach((point, index) => {
       const px = Number(point.actual); const py = Number(point.predicted);
-      if (Number.isFinite(px) && Number.isFinite(py)) dot(sx, sy, px, py, "#2563eb", 4.5, 0.85);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+      const selected = index === mlSelectedTestIndex;
+      ctx.save();
+      ctx.strokeStyle = selected ? "#dc2626" : "#94a3b8";
+      ctx.lineWidth = selected ? 1.8 : 1;
+      ctx.globalAlpha = selected ? 0.95 : 0.25;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(sx(px), sy(px)); ctx.lineTo(sx(px), sy(py)); ctx.stroke();
+      ctx.restore();
+      dot(sx, sy, px, py, "#2563eb", selected ? 5 : 4.2, 0.9);
+      if (selected) ring(sx, sy, px, py, 9, "#dc2626", 2);
+      mlVizTestScreen.push({ x: sx(px), y: sy(py), index });
     });
-    finishAxes(sx, sy, both, both, `Actual ${targetColumn}`, `Predicted ${targetColumn}`);
+
+    finishAxes(`Actual ${targetColumn}`, `Predicted ${targetColumn}`);
     const m = mlResults.metrics || {};
-    titleEl.textContent = "Regression — actual vs predicted (test set)";
-    captionEl.textContent = `Each point is a test sample from "${mlDatasetName}": horizontal position is the actual ${targetColumn}, vertical position is the model's prediction. The dashed line is a perfect prediction.${m.rmse !== undefined ? ` RMSE ${formatVizValue(Number(m.rmse))}, R² ${m.r2 !== undefined ? Number(m.r2).toFixed(3) : "—"}.` : ""}`;
-    setMlVizLegend([{ color: "#2563eb", label: "Test sample" }, { color: "#94a3b8", label: "Perfect prediction" }]);
+    titleEl.textContent = `Regression predictions — ${algorithmTitle}`;
+    let overlayText = "";
+    if (viz.algorithm === "svm-reg") overlayText = ` The shaded band is the ε-insensitive tube (±${formatVizValue(Number((viz.details || {}).epsilon))}).`;
+    if (viz.algorithm === "random-forest-reg") overlayText = ` Vertical whiskers show the range of individual tree predictions behind each averaged forecast.`;
+    if (viz.algorithm === "linear-regression") overlayText = ` Points near the dashed perfect-prediction line have small residuals; coefficients are listed below.`;
+    captionEl.textContent = `Each point is a test sample: horizontal = actual ${targetColumn}, vertical = ${algorithmTitle} prediction. Dashed grey segments connect each prediction to the perfect-prediction line (residuals).${overlayText}${m.rmse !== undefined ? ` RMSE ${formatVizValue(Number(m.rmse))}, R² ${m.r2 !== undefined ? Number(m.r2).toFixed(3) : "—"}.` : ""} Click a point to inspect its prediction.`;
+    const legendItems = [{ color: "#2563eb", label: "Test sample (predicted)" }];
+    if (viz.algorithm === "svm-reg") legendItems.push({ color: "#9333ea", label: "ε-insensitive tube" });
+    if (viz.algorithm === "random-forest-reg") legendItems.push({ color: "#93c5fd", label: "Individual tree predictions" });
+    setMlVizLegend(legendItems);
     return;
   }
 
-  // --- Model view: clustering ---
-  if (viz && viz.type === "clustering") {
-    const labels = mlResults.clusterLabels || [];
-    const clusters = [...new Set(labels)].sort((a, b) => a - b);
-    const xs = datasetRows.map((r) => Number(r[viz.xFeature]));
-    const ys = datasetRows.map((r) => Number(r[viz.yFeature]));
-    const xRange = paddedRange(xs); const yRange = paddedRange(ys);
-    const { sx, sy } = drawAxes(xRange, yRange, viz.xFeature, viz.yFeature);
-    datasetRows.forEach((row, i) => {
-      const px = Number(row[viz.xFeature]); const py = Number(row[viz.yFeature]);
-      if (!Number.isFinite(px) || !Number.isFinite(py)) return;
-      const cluster = labels[i];
-      const color = cluster === undefined ? "#94a3b8" : ML_VIZ_COLORS[Number(cluster) % ML_VIZ_COLORS.length];
-      dot(sx, sy, px, py, color, 4.5, 0.8);
-    });
-    for (const centroid of viz.centroids || []) {
-      cross(sx, sy, Number(centroid.x), Number(centroid.y), 8, "#111827", 2.5);
+  // --- Clustering: projected train/test assignment ---
+  if (viz && viz.type === "clustering" && viz.trainPoints && viz.testPoints) {
+    const xLabel = viz.projection ? viz.projection.xLabel : viz.xFeature;
+    const yLabel = viz.projection ? viz.projection.yLabel : viz.yFeature;
+    const allX = viz.trainPoints.map((p) => Number(p.x)).concat(viz.testPoints.map((p) => Number(p.x)));
+    const allY = viz.trainPoints.map((p) => Number(p.y)).concat(viz.testPoints.map((p) => Number(p.y)));
+    const xRange = paddedRange(allX);
+    const yRange = paddedRange(allY);
+    const { sx, sy } = drawAxes(xRange, yRange, xLabel, yLabel);
+    const isDbscan = viz.algorithm === "dbscan";
+    for (const point of viz.trainPoints) {
+      const px = Number(point.x); const py = Number(point.y);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+      if (isDbscan && point.role === "noise") {
+        cross(sx, sy, px, py, 3.5, "#475569", 1.6);
+      } else {
+        const alpha = isDbscan && point.role === "border" ? 0.4 : 0.55;
+        dot(sx, sy, px, py, ML_VIZ_COLORS[Math.max(0, Number(point.cluster)) % ML_VIZ_COLORS.length], 3.4, alpha);
+      }
     }
-    finishAxes(sx, sy, xRange, yRange, viz.xFeature, viz.yFeature);
-    const m = mlResults.metrics || {};
-    titleEl.textContent = "Clustering — K-Means groups";
-    captionEl.textContent = `Every sample of "${mlDatasetName}" coloured by its assigned cluster; ✕ marks each cluster centroid.${m.silhouette !== undefined && m.silhouette !== null ? ` Silhouette score ${Number(m.silhouette).toFixed(3)}.` : ""}`;
-    setMlVizLegend([
-      ...clusters.map((c) => ({ color: ML_VIZ_COLORS[Number(c) % ML_VIZ_COLORS.length], label: `Cluster ${c}` })),
-      { x: true, label: "Centroid" },
-    ]);
+    if (!isDbscan && viz.centroids) {
+      for (const centroid of viz.centroids) cross(sx, sy, Number(centroid.x), Number(centroid.y), 8, "#111827", 2.5);
+    }
+    viz.testPoints.forEach((point, index) => {
+      const px = Number(point.x); const py = Number(point.y);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+      const selected = index === mlSelectedTestIndex;
+      const isNoise = Number(point.cluster) === -1;
+      dot(sx, sy, px, py, isNoise ? "#475569" : ML_VIZ_COLORS[Math.max(0, Number(point.cluster)) % ML_VIZ_COLORS.length], 5, 0.95);
+      ring(sx, sy, px, py, selected ? 10 : 8, selected ? "#dc2626" : "#111827", selected ? 2.2 : 1.5);
+      mlVizTestScreen.push({ x: sx(px), y: sy(py), index });
+    });
+    finishAxes(xLabel, yLabel);
+    titleEl.textContent = `Clustering assignment — ${algorithmTitle}`;
+    const projectionText = viz.projection && viz.projection.method === "pca"
+      ? "Axes are principal components fitted on the training split (visualization only); assignments use the original standardized features."
+      : "Axes are the original standardized features.";
+    captionEl.textContent = isDbscan
+      ? `Small points are training samples (core/border coloured by cluster, ✕ = noise). Ringed points are unseen test samples assigned by their nearest core sample. ${projectionText}`
+      : `Small points are training samples coloured by cluster; ✕ marks centroids. Ringed points are unseen test samples assigned by the fitted ${algorithmTitle} model. ${projectionText} Click a test point for its assignment evidence below.`;
+    const clusterIds = [...new Set(viz.trainPoints.concat(viz.testPoints).map((p) => Number(p.cluster)))].sort((a, b) => a - b);
+    const legendItems = clusterIds.map((cluster) => cluster === -1
+      ? { color: "#475569", label: "Noise" }
+      : { color: ML_VIZ_COLORS[Math.max(0, cluster) % ML_VIZ_COLORS.length], label: `Cluster ${cluster}` });
+    if (!isDbscan) legendItems.push({ x: true, label: "Centroid" });
+    if (isDbscan) legendItems.push({ x: true, label: "Noise (train)" });
+    setMlVizLegend(legendItems);
     return;
   }
 
@@ -4930,48 +5645,48 @@ function drawMlVisualization() {
     const numeric = mlNumericColumns(selectedTarget);
     xFeature = numeric[0] || "";
     yFeature = selectedTarget;
-    points = datasetRows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: "#2563eb" }));
+    points = mlDataset.rows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: "#2563eb" }));
     legend = [{ color: "#2563eb", label: "Sample" }];
     caption = `${xFeature} vs ${yFeature} for every sample in "${mlDatasetName}". Train a model to see its predictions on the test split.`;
   } else if (mlTask === "clustering") {
     const numeric = mlNumericColumns("");
     xFeature = numeric[0] || "";
     yFeature = numeric[1] || xFeature;
-    points = datasetRows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: "#64748b" }));
+    points = mlDataset.rows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: "#64748b" }));
     legend = [{ color: "#64748b", label: "Customer sample" }];
-    caption = `${xFeature} vs ${yFeature} for every sample in "${mlDatasetName}". Train K-Means to colour samples by cluster.`;
+    caption = `${xFeature} vs ${yFeature} for every sample in "${mlDatasetName}". Train a clustering model to colour training samples and assign test samples.`;
   } else {
     const targetColumn = selectedTarget || mlDataset.columns[mlDataset.columns.length - 1];
     const numeric = mlNumericColumns(targetColumn);
     xFeature = numeric[0] || mlDataset.columns[0];
     yFeature = numeric[1] || xFeature;
     const classes = [];
-    for (const row of datasetRows) {
+    for (const row of mlDataset.rows) {
       const label = String(row[targetColumn]);
       if (!classes.includes(label)) classes.push(label);
     }
     const colorFor = (label) => ML_VIZ_COLORS[Math.max(0, classes.indexOf(String(label))) % ML_VIZ_COLORS.length];
-    points = datasetRows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: colorFor(row[targetColumn]) }));
+    points = mlDataset.rows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: colorFor(row[targetColumn]) }));
     legend = classes.map((label, i) => ({ color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length], label }));
-    caption = `${xFeature} vs ${yFeature} for every sample in "${mlDatasetName}", coloured by ${targetColumn}. Train a model to overlay its test predictions.`;
+    caption = `${xFeature} vs ${yFeature} for every sample in "${mlDatasetName}", coloured by ${targetColumn}. Train a model to overlay its decision regions and test predictions.`;
   }
 
   if (!xFeature || !yFeature) {
     titleEl.textContent = "Dataset visualization";
-    captionEl.textContent = `Saved dataset "${mlDatasetName}" has no pair of numeric columns to plot.`;
+    captionEl.textContent = `Dataset "${mlDatasetName}" has no pair of numeric columns to plot.`;
     setMlVizLegend([]);
     ctx.fillStyle = "#97a1b1"; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "center";
     ctx.fillText("No numeric feature pair to plot", width / 2, height / 2);
     return;
   }
 
-  const xRange = paddedRange(points.map((p) => p.x));
-  const yRange = paddedRange(points.map((p) => p.y));
-  const { sx, sy } = drawAxes(xRange, yRange, xFeature, yFeature);
+  const xRange2 = paddedRange(points.map((p) => p.x));
+  const yRange2 = paddedRange(points.map((p) => p.y));
+  const scales = drawAxes(xRange2, yRange2, xFeature, yFeature);
   for (const point of points) {
-    if (Number.isFinite(point.x) && Number.isFinite(point.y)) dot(sx, sy, point.x, point.y, point.color, 4, 0.7);
+    if (Number.isFinite(point.x) && Number.isFinite(point.y)) dot(scales.sx, scales.sy, point.x, point.y, point.color, 4, 0.7);
   }
-  finishAxes(sx, sy, xRange, yRange, xFeature, yFeature);
+  finishAxes(xFeature, yFeature);
   titleEl.textContent = "Dataset visualization";
   captionEl.textContent = caption;
   setMlVizLegend(legend);
@@ -5007,6 +5722,21 @@ function setupMlEventListeners() {
     drawMlVisualization();
   });
   elements.mlTargetSelect.addEventListener("change", () => { renderMlDataPage(); drawMlVisualization(); });
+  elements.mlVizCanvas.addEventListener("click", onMlVizCanvasClick);
+  if (elements.mlAlgoDetails) {
+    elements.mlAlgoDetails.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-ml-nav]");
+      if (!button || button.disabled) return;
+      const viz = mlResults && mlResults.visualization;
+      if (!viz || !Array.isArray(viz.testPoints) || !viz.testPoints.length) return;
+      const delta = Number(button.dataset.mlNav) || 0;
+      const next = Math.min(viz.testPoints.length - 1, Math.max(0, (mlSelectedTestIndex >= 0 ? mlSelectedTestIndex : 0) + delta));
+      if (next === mlSelectedTestIndex) return;
+      mlSelectedTestIndex = next;
+      drawMlVisualization();
+      renderMlAlgoDetails();
+    });
+  }
   let mlResizeTimer = null;
   window.addEventListener("resize", () => {
     if (elements.mlScreen.hidden) return;
