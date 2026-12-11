@@ -127,6 +127,21 @@
                   <span class="home-card-link">Try AI experiments <span aria-hidden="true">→</span></span>
                 </span>
               </button>
+              <button class="home-card" type="button" data-page="ml-playground">
+                <svg class="home-card-cover ml-playground-cover" viewBox="0 0 360 150" role="img" aria-label="Illustration of a unified machine learning workspace">
+                  <rect x="60" y="40" width="240" height="70" rx="8" fill="#f0f7ff" stroke="#5b8ff9" stroke-width="3"/>
+                  <circle cx="100" cy="60" r="8" fill="#5b8ff9"/><circle cx="130" cy="55" r="8" fill="#5b8ff9"/><circle cx="160" cy="65" r="8" fill="#5b8ff9"/>
+                  <circle cx="190" cy="60" r="8" fill="#5b8ff9"/><circle cx="220" cy="70" r="8" fill="#5b8ff9"/><circle cx="250" cy="62" r="8" fill="#5b8ff9"/>
+                  <path d="M90 90h15m30 0h15m30 0h15m30 0h15" stroke="#5b8ff9" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M90 105h12m36 0h12m36 0h12m36 0h12" stroke="#9ecbff" stroke-width="3" stroke-linecap="round"/>
+                  <rect x="140" y="100" width="20" height="12" rx="3" fill="#d0e7ff" stroke="#5b8ff9" stroke-width="2"/>
+                </svg>
+                <span class="home-card-copy">
+                  <span class="home-card-title">ML Playground</span>
+                  <span class="home-card-description">Train real models on your data with live metrics and visualizations.</span>
+                  <span class="home-card-link">Open ML Playground <span aria-hidden="true">→</span></span>
+                </span>
+              </button>
             </section>
           </section>
 
@@ -191,6 +206,22 @@
                 <span class="learning-card-content">
                   <span class="learning-title">Decision Tree</span>
                   <span class="learning-description">Build classification and regression trees from editable records.</span>
+                </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="learning-card" type="button" data-page="random-forest">
+                <span class="learning-number">04b</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Random Forest</span>
+                  <span class="learning-description">Ensemble of decision trees trained with bagging.</span>
+                </span>
+                <span class="learning-arrow" aria-hidden="true">→</span>
+              </button>
+              <button class="learning-card" type="button" data-page="gradient-boosting">
+                <span class="learning-number">04c</span>
+                <span class="learning-card-content">
+                  <span class="learning-title">Gradient Boosting</span>
+                  <span class="learning-description">Boosted ensemble of shallow decision trees.</span>
                 </span>
                 <span class="learning-arrow" aria-hidden="true">→</span>
               </button>
@@ -646,6 +677,104 @@
             </section>
           </div>
         </div>
+          </section>
+
+          <section id="ml-playground-screen" class="page-screen ml-playground-screen" hidden aria-labelledby="ml-playground-title">
+            <div class="ml-playground-header">
+              <button id="ml-back-to-menu" class="button button-quiet" type="button">← Main menu</button>
+              <div>
+                <p class="eyebrow">MACHINE LEARNING PLAYGROUND</p>
+                <h1 id="ml-playground-title">Train &amp; Evaluate Models</h1>
+                <p class="page-lede">Select a dataset, choose an algorithm, train a real model, and explore results with live metrics.</p>
+              </div>
+            </div>
+
+            <div class="ml-playground-layout">
+              <div class="ml-playground-sidebar">
+                <section class="ml-panel">
+                  <h3>Dataset</h3>
+                  <div class="ml-field">
+                    <label>Dataset source</label>
+                    <select id="ml-dataset-source">
+                      <option value="sample">Sample dataset</option>
+                      <option value="upload">Upload CSV</option>
+                      <option value="custom">Create custom data</option>
+                    </select>
+                  </div>
+                  <div id="ml-sample-select-wrap" class="ml-field">
+                    <label>Sample dataset</label>
+                    <select id="ml-sample-select">
+                      <option value="">Loading sample datasets…</option>
+                    </select>
+                  </div>
+                  <div id="ml-upload-wrap" class="ml-field" hidden>
+                    <label>Upload CSV file</label>
+                    <input id="ml-file-input" type="file" accept=".csv,text/csv">
+                  </div>
+                  <div id="ml-custom-wrap" class="ml-field" hidden>
+                    <label>Feature names (comma-separated)</label>
+                    <input id="ml-custom-columns" type="text" value="Age, Study Hours, Score, Result" autocomplete="off">
+                    <label class="ml-field" style="margin-top:8px">Samples (one per line, comma-separated)</label>
+                    <textarea id="ml-custom-samples" rows="6">18, 2, 55, No
+19, 3, 62, No
+20, 4, 68, No
+21, 5, 72, Yes
+22, 6, 78, Yes
+23, 7, 85, Yes</textarea>
+                    <button id="ml-custom-create" class="button button-primary" type="button" style="width:100%;margin-top:8px">Create dataset</button>
+                  </div>
+                  <div id="ml-dataset-name" class="ml-dataset-name" style="margin-top:12px;font-weight:600;font-size:13px;color:#4a5568"></div>
+                </section>
+
+                <section class="ml-panel" style="margin-top:16px">
+                  <h3>Target &amp; Split</h3>
+                  <div class="ml-field">
+                    <label>Target column</label>
+                    <select id="ml-target-select"></select>
+                  </div>
+                  <div class="ml-field">
+                    <label>Test size</label>
+                    <input id="ml-test-size" type="number" min="0.1" max="0.5" step="0.1" value="0.2">
+                  </div>
+                  <p id="ml-unsupervised-hint" class="ml-hint" hidden>K-Means is unsupervised — no target column needed.</p>
+                </section>
+
+                <section class="ml-panel" style="margin-top:16px">
+                  <h3>Algorithm</h3>
+                  <div id="ml-algorithm-list" class="ml-algorithm-list"></div>
+                </section>
+
+                <div id="ml-train-notice" class="ml-notice" role="status" aria-live="polite" hidden></div>
+
+                <button id="ml-train-button" class="button button-primary" type="button" style="width:100%;margin-top:16px">Train model</button>
+              </div>
+
+              <div class="ml-playground-main">
+                <div id="ml-results-wrap" class="ml-results-wrap" hidden>
+                  <div class="ml-metrics-grid" id="ml-metrics-grid"></div>
+                  <div class="ml-feature-importance" id="ml-feature-importance-wrap" hidden>
+                    <h3>Feature Importance</h3>
+                    <div id="ml-feature-importance"></div>
+                  </div>
+                  <div class="ml-predictions" id="ml-predictions-wrap" hidden>
+                    <h3>Test Predictions (sample)</h3>
+                    <div id="ml-predictions"></div>
+                  </div>
+                </div>
+
+                <div id="ml-predict-wrap" class="ml-predict-wrap" hidden>
+                  <h3>Make a Prediction</h3>
+                  <div id="ml-predict-form"></div>
+                  <button id="ml-predict-button" class="button button-secondary" type="button">Predict</button>
+                  <div id="ml-predict-result" class="ml-predict-result" style="margin-top:12px"></div>
+                </div>
+
+                <div class="ml-visualization-wrap">
+                  <h3>Visualization</h3>
+                  <iframe id="ml-visualization-frame" class="ml-visualization-frame" src="about:blank" title="Algorithm visualization" sandbox="allow-scripts"></iframe>
+                </div>
+              </div>
+            </div>
           </section>
 
         </div>

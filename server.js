@@ -1,14 +1,43 @@
 const http = require("node:http");
 const { spawn } = require("node:child_process");
 const { readFile, readdir, stat } = require("node:fs/promises");
+const fs = require("node:fs");
 const path = require("node:path");
 
 const root = __dirname;
 const publicRoot = path.join(root, "public");
 const datasetsRoot = path.join(root, "datasets");
+const modelsRoot = path.join(root, "models");
+const mlServiceScript = path.join(root, "ml_service.py");
 const port = Number(process.env.PORT) || 3000;
 const maxUploadBytes = 25 * 1024 * 1024;
 const huggingFaceRowLimit = 10_000;
+
+fs.mkdirSync(modelsRoot, { recursive: true });
+
+function runMlService(params) {
+  return new Promise((resolve, reject) => {
+    const input = JSON.stringify(params);
+    const child = spawn("python3", [mlServiceScript], { stdio: ["pipe", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => { stdout += chunk.toString("utf8"); });
+    child.stderr.on("data", (chunk) => { stderr += chunk.toString("utf8"); });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code !== 0) {
+        reject(new Error(stderr.trim() || `ML service exited with code ${code}`));
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch (error) {
+        reject(new Error(`Invalid JSON from ML service: ${stdout.trim() || stderr.trim()}`));
+      }
+    });
+    child.stdin.end(input);
+  });
+}
 
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
@@ -219,6 +248,34 @@ async function handleApi(request, response, url) {
       ? await importKaggle(datasetId)
       : await importHuggingFace(datasetId);
     sendJson(response, 200, result);
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/ml/algorithms") {
+    const result = await runMlService({ command: "list_algorithms" });
+    sendJson(response, 200, result);
+    return;
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/ml/datasets") {
+    const result = await runMlService({ command: "list_datasets" });
+    sendJson(response, 200, result);
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/ml/train") {
+    const body = await readJson(request);
+    const result = await runMlService({ command: "train", ...body });
+    const status = result.success ? 200 : 400;
+    sendJson(response, status, result);
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/ml/predict") {
+    const body = await readJson(request);
+    const result = await runMlService({ command: "predict", ...body });
+    const status = result.success ? 200 : 400;
+    sendJson(response, status, result);
     return;
   }
 
