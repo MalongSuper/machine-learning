@@ -2,12 +2,13 @@
 
 An interactive introduction to machine learning with dataset exploration.
 The home screen includes the Machine Learning Studio cover and shortcuts to
-key machine learning concepts, the custom-data playground, and the Machine
-Learning Explorer for real-world datasets. ML Key Concepts provides a separate
+Key Concepts, the custom-data playground, the Machine Learning Playground for
+real-world datasets, and the Deep Learning, Computer Vision, NLP, and AI
+Playgrounds. Key Concepts provides a separate
 filter for every unique concept tag: Artificial Intelligence, Data Analytics,
 Deep Learning, Foundations, Machine Learning, Natural Language Processing, and
 Statistics & Probability. Opening a flashcard shows an article with an
-explanation and SVG illustration. The Machine Learning Explorer accepts custom
+explanation and SVG illustration. The Machine Learning Playground accepts custom
 data, CSV uploads, Kaggle, and Hugging Face datasets,
 with 10-row table paging, column quality, filtering,
 and JavaScript-rendered visualizations. Filters support numeric comparisons and

@@ -198,6 +198,7 @@ td { padding: 9px 11px; color: #4d5a70; border-bottom: 1px solid #f0f2f6; font-s
 .simulator-screen .page-heading { padding-top: 25px; }
 .simulator-screen .learning-options { margin-top: 4px; }
 .learning-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.learning-options [hidden] { display: none !important; }
 .learning-card { min-width: 0; min-height: 158px; display: flex; align-items: flex-start; gap: 14px; padding: 20px 17px; color: var(--navy); text-align: left; border: 1px solid var(--line); border-radius: 11px; background: #fff; box-shadow: 0 3px 12px rgba(29, 47, 82, .025); cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
 .learning-card:not(:disabled):hover { transform: translateY(-2px); border-color: #bac6f8; box-shadow: 0 8px 22px rgba(29, 47, 82, .08); }
 .learning-card:disabled { cursor: default; }

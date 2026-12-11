@@ -1,6 +1,33 @@
 const pageSize = 10;
 const missingMarkers = new Set(["", "na", "n/a", "null", "none", "nan", "undefined"]);
 
+const categoryPlaygrounds = {
+  "deep-learning-playground": {
+    title: "Deep Learning Playground",
+    category: "DEEP LEARNING",
+    description: "Train neural networks, recurrent networks, and convolutional networks with interactive visualizers.",
+    pages: ["neural-network", "rnn", "cnn"],
+  },
+  "computer-vision-playground": {
+    title: "Computer Vision Playground",
+    category: "COMPUTER VISION",
+    description: "See how models detect features, cluster pixels, and classify images.",
+    pages: ["cnn", "kmeans", "data-visualization"],
+  },
+  "nlp-playground": {
+    title: "NLP Playground",
+    category: "NATURAL LANGUAGE PROCESSING",
+    description: "Tokenize text and explore language models, classifiers, and word patterns.",
+    pages: ["naive-bayes", "rnn", "logistic-regression"],
+  },
+  "ai-playground": {
+    title: "AI Playground",
+    category: "ARTIFICIAL INTELLIGENCE",
+    description: "Experiment with search algorithms, game-playing agents, and reasoning strategies.",
+    pages: ["8-puzzle", "maze-solver", "tictactoe", "graph-theory", "reinforcement-learning"],
+  },
+};
+
 const standalonePlaygrounds = {
   "decision-tree": {
     title: "Decision Tree",
@@ -3473,10 +3500,48 @@ function showPage(page) {
   if (page === "data-explorer") {
     elements.learningScreen.dataset.mode = "data-explorer";
     elements.learningScreen.hidden = false;
-    elements.learningTitle.textContent = "Machine Learning Explorer";
+    elements.learningTitle.textContent = "Machine Learning Playground";
     activateDatasetSource(activeSource);
   }
+  const categoryPlayground = categoryPlaygrounds[page];
+  if (categoryPlayground) {
+    showSimulatorPage(page, categoryPlayground);
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function showSimulatorPage(page, categoryPlayground) {
+  elements.simulatorScreen.hidden = false;
+  const heading = document.querySelector("#simulator-screen .page-heading");
+  let header = document.querySelector("#category-playground-header");
+  if (!header) {
+    header = document.createElement("div");
+    header.id = "category-playground-header";
+    header.className = "page-heading";
+    header.innerHTML = [
+      '<p class="eyebrow"></p>',
+      "<h1></h1>",
+      '<p class="page-lede"></p>',
+    ].join("");
+    heading?.after(header);
+  }
+  const isCategoryPage = page !== "simulator";
+  header.hidden = !isCategoryPage;
+  if (heading) {
+    heading.hidden = isCategoryPage;
+  }
+  if (isCategoryPage) {
+    header.querySelector(".eyebrow").textContent = categoryPlayground.category;
+    header.querySelector("h1").textContent = categoryPlayground.title;
+    header.querySelector(".page-lede").textContent = categoryPlayground.description;
+  }
+  const allowedPages = isCategoryPage ? new Set(categoryPlayground.pages) : null;
+  document.querySelectorAll("#simulator-screen .learning-card").forEach((card) => {
+    card.hidden = allowedPages ? !allowedPages.has(card.dataset.page) : false;
+  });
+  document.querySelectorAll("#simulator-screen .learning-number").forEach((number, index) => {
+    number.textContent = String(index + 1).padStart(2, "0");
+  });
 }
 
 async function loadSample(name) {
