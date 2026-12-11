@@ -214,10 +214,24 @@ const elements = {
   mlCustomSamples: document.querySelector("#ml-custom-samples"),
   mlCustomCreate: document.querySelector("#ml-custom-create"),
   mlDatasetName: document.querySelector("#ml-dataset-name"),
+  mlDatasetDesc: document.querySelector("#ml-dataset-desc"),
+  mlTaskHint: document.querySelector("#ml-task-hint"),
   mlTargetSelect: document.querySelector("#ml-target-select"),
+  mlTargetField: document.querySelector("#ml-target-field"),
+  mlTestSizeField: document.querySelector("#ml-test-size-field"),
+  mlClustersField: document.querySelector("#ml-clusters-field"),
+  mlClustersInput: document.querySelector("#ml-clusters-input"),
   mlTestSize: document.querySelector("#ml-test-size"),
   mlUnsupervisedHint: document.querySelector("#ml-unsupervised-hint"),
-  mlAlgorithmList: document.querySelector("#ml-algorithm-list"),
+  mlAlgorithmSelect: document.querySelector("#ml-algorithm-select"),
+  mlAlgorithmDesc: document.querySelector("#ml-algorithm-desc"),
+  mlDataHead: document.querySelector("#ml-data-head"),
+  mlDataBody: document.querySelector("#ml-data-body"),
+  mlDataMeta: document.querySelector("#ml-data-meta"),
+  mlDataCaption: document.querySelector("#ml-data-caption"),
+  mlDataPageIndicator: document.querySelector("#ml-data-page-indicator"),
+  mlDataPrev: document.querySelector("#ml-data-prev"),
+  mlDataNext: document.querySelector("#ml-data-next"),
   mlTrainNotice: document.querySelector("#ml-train-notice"),
   mlTrainButton: document.querySelector("#ml-train-button"),
   mlResultsWrap: document.querySelector("#ml-results-wrap"),
@@ -230,7 +244,10 @@ const elements = {
   mlPredictForm: document.querySelector("#ml-predict-form"),
   mlPredictButton: document.querySelector("#ml-predict-button"),
   mlPredictResult: document.querySelector("#ml-predict-result"),
-  mlVisualizationFrame: document.querySelector("#ml-visualization-frame"),
+  mlVizCanvas: document.querySelector("#ml-viz-canvas"),
+  mlVizTitle: document.querySelector("#ml-viz-title"),
+  mlVizCaption: document.querySelector("#ml-viz-caption"),
+  mlVizLegend: document.querySelector("#ml-viz-legend"),
 };
 
 let dataset = null;
@@ -246,6 +263,21 @@ let mlModelId = null;
 let mlResults = null;
 let mlSelectedAlgorithm = null;
 let mlListenersSetup = false;
+let mlTask = "classification";
+let mlDataPage = 0;
+let mlCatalog = [];
+let mlAlgorithms = {};
+const ML_PAGE_SIZE = 10;
+const ML_TASK_HINTS = {
+  classification: "Predict a class label. Datasets: Iris, Wine, Breast Cancer. Models: logistic & softmax regression, decision tree, random forest, gradient boosting, KNN, Naive Bayes, SVM, neural network.",
+  regression: "Predict a continuous number. Datasets: Height & Weight, House Prices, Diabetes. Models: linear regression, decision tree, random forest, gradient boosting, KNN, SVR, neural network.",
+  clustering: "Group similar samples together (no target). Dataset: Customer Segmentation. Model: K-Means with your chosen k.",
+};
+const ML_MODELS_BY_TASK = {
+  classification: ["logistic-regression", "softmax-regression", "decision-tree", "random-forest", "gradient-boosting", "knn", "naive-bayes", "svm", "neural-network"],
+  regression: ["linear-regression", "decision-tree-reg", "random-forest-reg", "gradient-boosting-reg", "knn-reg", "svm-reg", "neural-network-reg"],
+  clustering: ["kmeans"],
+};
 let activeSource = "custom";
 let activeConceptCategory = "";
 let selectedConcept = null;
@@ -3555,10 +3587,8 @@ function showPage(page) {
   if (page === "ml-playground") {
     elements.mlScreen.hidden = false;
     elements.mlScreen.dataset.mode = "train";
-    resetMlState();
-    loadMlAlgorithms();
-    loadMlSampleDatasets();
     setupMlEventListeners();
+    initMlPlayground();
   }
   const categoryPlayground = categoryPlaygrounds[page];
   if (categoryPlayground) {
@@ -4149,6 +4179,13 @@ loadConcepts().catch((error) => {
   elements.conceptStatus.textContent = error.message;
 });
 
+async function initMlPlayground() {
+  setupMlEventListeners();
+  resetMlState();
+  await Promise.all([loadMlAlgorithms(), loadMlSampleDatasets()]);
+  setMlTask("classification", { autoLoad: true });
+}
+
 function resetMlState() {
   mlDataset = null;
   mlDatasetName = "";
@@ -4156,19 +4193,29 @@ function resetMlState() {
   mlModelId = null;
   mlResults = null;
   mlSelectedAlgorithm = null;
+  mlDataPage = 0;
   elements.mlDatasetName.textContent = "";
+  elements.mlDatasetDesc.textContent = "";
   elements.mlTargetSelect.innerHTML = "";
   elements.mlResultsWrap.hidden = true;
   elements.mlPredictWrap.hidden = true;
-  elements.mlVisualizationFrame.src = "about:blank";
+  elements.mlPredictResult.textContent = "";
   elements.mlTrainNotice.hidden = true;
-  elements.mlTrainButton.disabled = false;
+  elements.mlTrainButton.disabled = true;
   elements.mlTrainButton.textContent = "Train model";
   elements.mlTestSize.value = "0.2";
-  elements.mlUnsupervisedHint.hidden = true;
-  document.querySelectorAll(".ml-algorithm-card").forEach((card) => {
-    card.classList.remove("selected");
-  });
+  elements.mlClustersInput.value = "5";
+  elements.mlAlgorithmDesc.textContent = "";
+  elements.mlDatasetSource.value = "sample";
+  renderMlDataPage();
+}
+
+function clearMlResults() {
+  mlModelId = null;
+  mlResults = null;
+  elements.mlResultsWrap.hidden = true;
+  elements.mlPredictWrap.hidden = true;
+  elements.mlPredictResult.textContent = "";
 }
 
 function showMlNotice(message, kind = "success") {
@@ -4187,52 +4234,99 @@ async function loadMlAlgorithms() {
     const response = await fetch("/api/ml/algorithms");
     if (!response.ok) throw new Error("Could not load algorithms.");
     const data = await response.json();
-    renderMlAlgorithms(data.algorithms || {});
+    mlAlgorithms = data.algorithms || {};
+    renderMlModelOptions();
   } catch (error) {
     showMlNotice(error.message, "error");
   }
 }
 
-function renderMlAlgorithms(algorithms) {
-  elements.mlAlgorithmList.innerHTML = "";
-  const order = [
-    "linear-regression", "logistic-regression", "softmax-regression",
-    "kmeans", "decision-tree", "random-forest", "gradient-boosting",
-    "knn", "naive-bayes", "svm", "neural-network",
-  ];
-  for (const key of order) {
-    const info = algorithms[key];
-    if (!info) continue;
-    const card = document.createElement("div");
-    card.className = "ml-algorithm-card";
-    card.dataset.algorithm = key;
-    card.innerHTML = [
-      '<div class="ml-algorithm-card info">',
-      `<div class="alg-title">${info.title || key}</div>`,
-      `<div class="alg-type">${info.type} · ${info.category}</div>`,
-      `<div class="alg-desc">${info.description}</div>`,
-      "</div>",
-      '<div class="alg-radio"></div>',
-    ].join("");
-    card.addEventListener("click", () => selectMlAlgorithm(key));
-    elements.mlAlgorithmList.appendChild(card);
+function renderMlModelOptions() {
+  const previous = mlSelectedAlgorithm;
+  elements.mlAlgorithmSelect.innerHTML = "";
+  for (const key of ML_MODELS_BY_TASK[mlTask] || []) {
+    const info = mlAlgorithms[key];
+    const option = document.createElement("option");
+    option.value = key;
+    option.textContent = info ? info.title : key;
+    elements.mlAlgorithmSelect.appendChild(option);
   }
+  const keys = ML_MODELS_BY_TASK[mlTask] || [];
+  const initial = keys.includes(previous) ? previous : keys[0];
+  if (initial) selectMlAlgorithm(initial);
 }
 
 function selectMlAlgorithm(key) {
-  mlSelectedAlgorithm = key;
-  document.querySelectorAll(".ml-algorithm-card").forEach((card) => {
-    card.classList.toggle("selected", card.dataset.algorithm === key);
-  });
-  const isUnsupervised = key === "kmeans";
-  elements.mlUnsupervisedHint.hidden = !isUnsupervised;
-  elements.mlTargetSelect.disabled = isUnsupervised;
-  if (isUnsupervised) {
-    elements.mlTargetSelect.innerHTML = '<option value="">(none — clustering)</option>';
-  } else if (mlDataset) {
+  mlSelectedAlgorithm = key || null;
+  if (key) elements.mlAlgorithmSelect.value = key;
+  const info = mlAlgorithms[key] || {};
+  elements.mlAlgorithmDesc.textContent = info.description || "";
+  const isClustering = mlTask === "clustering";
+  elements.mlUnsupervisedHint.hidden = !isClustering;
+  elements.mlTargetField.hidden = isClustering;
+  elements.mlTestSizeField.hidden = isClustering;
+  elements.mlClustersField.hidden = !isClustering;
+  elements.mlTargetSelect.disabled = isClustering;
+  if (!isClustering && mlDataset) {
     renderMlTargetOptions();
+  } else if (isClustering) {
+    elements.mlTargetSelect.innerHTML = '<option value="">(none — clustering)</option>';
   }
   updateMlTrainButton();
+}
+
+function setMlTask(task, { autoLoad = false } = {}) {
+  if (!ML_MODELS_BY_TASK[task]) return;
+  mlTask = task;
+  document.querySelectorAll(".ml-task-tab").forEach((tab) => {
+    const active = tab.dataset.mlTask === task;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  elements.mlTaskHint.textContent = ML_TASK_HINTS[task] || "";
+  clearMlResults();
+  clearMlNotice();
+  if (autoLoad && elements.mlDatasetSource.value === "sample") {
+    mlDataset = null;
+    mlDatasetName = "";
+    mlDataPage = 0;
+    elements.mlDatasetName.textContent = "";
+    elements.mlDatasetDesc.textContent = "";
+  }
+  renderMlDatasetOptions();
+  renderMlModelOptions();
+  if (autoLoad && elements.mlDatasetSource.value === "sample") {
+    const first = mlCatalogForTask()[0];
+    if (first) loadMlDatasetByName(first.name);
+  }
+  drawMlVisualization();
+  updateMlTrainButton();
+}
+
+function mlCatalogForTask() {
+  return mlCatalog.filter((entry) => entry.task === mlTask);
+}
+
+function renderMlDatasetOptions() {
+  const previous = elements.mlSampleSelect.value;
+  elements.mlSampleSelect.innerHTML = "";
+  const entries = mlCatalogForTask();
+  if (!entries.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No datasets for this task";
+    elements.mlSampleSelect.appendChild(option);
+    return;
+  }
+  for (const entry of entries) {
+    const option = document.createElement("option");
+    option.value = entry.name;
+    option.textContent = entry.rows ? `${entry.title} · ${entry.rows} samples` : entry.title;
+    elements.mlSampleSelect.appendChild(option);
+  }
+  if (entries.some((entry) => entry.name === previous)) {
+    elements.mlSampleSelect.value = previous;
+  }
 }
 
 function updateMlTrainButton() {
@@ -4245,13 +4339,18 @@ async function loadMlSampleDatasets() {
     const response = await fetch("/api/ml/datasets");
     if (!response.ok) throw new Error("Could not load datasets.");
     const data = await response.json();
-    elements.mlSampleSelect.innerHTML = '<option value="">Select a sample dataset</option>';
-    for (const ds of data.datasets || []) {
-      const option = document.createElement("option");
-      option.value = ds.name;
-      option.textContent = `${ds.name} · ${(ds.size / 1024).toFixed(1)} KB`;
-      elements.mlSampleSelect.appendChild(option);
+    const byName = new Map((data.datasets || []).map((entry) => [entry.name, entry]));
+    const catalog = data.catalog && data.catalog.length ? data.catalog : null;
+    if (catalog) {
+      mlCatalog = catalog.map((entry) => ({ ...entry, ...(byName.get(entry.name) || {}) }));
+    } else {
+      mlCatalog = (data.datasets || []).map((entry) => ({
+        name: entry.name, title: entry.title || entry.name, task: entry.task || "classification",
+        targetColumn: entry.targetColumn || null, rows: entry.rows || null,
+        description: entry.description || "",
+      }));
     }
+    renderMlDatasetOptions();
   } catch (error) {
     showMlNotice(error.message, "error");
   }
@@ -4262,14 +4361,147 @@ function switchMlDatasetSource(source) {
   elements.mlUploadWrap.hidden = source !== "upload";
   elements.mlCustomWrap.hidden = source !== "custom";
   clearMlNotice();
+  clearMlResults();
   mlDataset = null;
   mlDatasetName = "";
+  mlDataPage = 0;
   elements.mlDatasetName.textContent = "";
+  elements.mlDatasetDesc.textContent = "";
   elements.mlTargetSelect.innerHTML = "";
-  elements.mlResultsWrap.hidden = true;
-  elements.mlPredictWrap.hidden = true;
-  elements.mlVisualizationFrame.src = "about:blank";
+  renderMlDataPage();
+  drawMlVisualization();
+  if (source === "sample") {
+    const first = mlCatalogForTask()[0];
+    if (first) loadMlDatasetByName(first.name);
+  }
   updateMlTrainButton();
+}
+
+function parseCsvText(text) {
+  const rows = [];
+  let row = [];
+  let field = "";
+  let inQuotes = false;
+  const src = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  for (let i = 0; i < src.length; i += 1) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') { field += '"'; i += 1; } else { inQuotes = false; }
+      } else { field += ch; }
+    } else if (ch === '"') { inQuotes = true; } else if (ch === ",") { row.push(field); field = ""; } else if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; } else { field += ch; }
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  const nonEmpty = rows.filter((r) => r.some((c) => String(c).trim() !== ""));
+  if (!nonEmpty.length) return { columns: [], rows: [] };
+  const columns = nonEmpty[0].map((c) => String(c).trim());
+  const objects = nonEmpty.slice(1).map((values) => {
+    const obj = {};
+    columns.forEach((col, index) => { obj[col] = values[index] !== undefined ? String(values[index]).trim() : ""; });
+    return obj;
+  });
+  return { columns, rows: objects };
+}
+
+async function loadMlDatasetByName(name) {
+  if (!name) return;
+  try {
+    const response = await fetch(`/api/samples/${encodeURIComponent(name)}`);
+    if (!response.ok) throw new Error("Could not load dataset.");
+    const csv = await response.text();
+    const { columns, rows } = parseCsvText(csv);
+    const entry = mlCatalog.find((item) => item.name === name) || {};
+    setMlDataset({
+      columns, rows, csv, name,
+      title: entry.title || name,
+      description: entry.description || "",
+      targetColumn: entry.targetColumn || null,
+    });
+  } catch (error) {
+    showMlNotice(error.message, "error");
+  }
+}
+
+function setMlDataset(next) {
+  mlDataset = next;
+  mlDatasetName = next.name || next.title || "Custom Data";
+  mlDataPage = 0;
+  clearMlResults();
+  elements.mlDatasetName.textContent = `${next.title || next.name || "Dataset"} — ${next.rows.length} samples · ${next.columns.length} columns`;
+  elements.mlDatasetDesc.textContent = next.description || "";
+  if (mlTask === "clustering") {
+    elements.mlTargetSelect.innerHTML = '<option value="">(none — clustering)</option>';
+  } else {
+    renderMlTargetOptions(next.targetColumn);
+  }
+  renderMlDataPage();
+  drawMlVisualization();
+  updateMlTrainButton();
+}
+
+function renderMlDataPage() {
+  const head = elements.mlDataHead;
+  const body = elements.mlDataBody;
+  if (!head || !body) return;
+  head.innerHTML = "";
+  body.innerHTML = "";
+  const rows = mlDataset ? mlDataset.rows : [];
+  const columns = mlDataset ? mlDataset.columns : [];
+  const totalPages = rows.length ? Math.ceil(rows.length / ML_PAGE_SIZE) : 0;
+  if (mlDataPage > Math.max(0, totalPages - 1)) mlDataPage = Math.max(0, totalPages - 1);
+  if (mlDataPage < 0) mlDataPage = 0;
+
+  const targetColumn = mlTask === "clustering" ? "" : elements.mlTargetSelect.value;
+  const headRow = document.createElement("tr");
+  const indexTh = document.createElement("th");
+  indexTh.scope = "col";
+  indexTh.textContent = "#";
+  headRow.appendChild(indexTh);
+  for (const col of columns) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    if (col === targetColumn) th.className = "target-column";
+    th.textContent = col;
+    headRow.appendChild(th);
+  }
+  head.appendChild(headRow);
+
+  if (!rows.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.className = "ml-data-empty";
+    td.colSpan = Math.max(1, columns.length + 1);
+    td.textContent = "Select a dataset to preview its samples.";
+    tr.appendChild(td);
+    body.appendChild(tr);
+  } else {
+    const start = mlDataPage * ML_PAGE_SIZE;
+    const pageRows = rows.slice(start, start + ML_PAGE_SIZE);
+    pageRows.forEach((row, offset) => {
+      const tr = document.createElement("tr");
+      const idx = document.createElement("td");
+      idx.className = "row-index";
+      idx.textContent = String(start + offset + 1);
+      tr.appendChild(idx);
+      for (const col of columns) {
+        const td = document.createElement("td");
+        if (col === targetColumn) td.className = "target-column";
+        const value = row[col];
+        td.textContent = value === "" || value === undefined ? "—" : String(value);
+        td.title = td.textContent;
+        tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    });
+  }
+
+  const start = rows.length ? mlDataPage * ML_PAGE_SIZE + 1 : 0;
+  const end = Math.min(rows.length, (mlDataPage + 1) * ML_PAGE_SIZE);
+  elements.mlDataMeta.textContent = rows.length ? `${rows.length} samples · ${columns.length} columns` : "No dataset loaded";
+  elements.mlDataCaption.textContent = rows.length ? `Showing rows ${start}–${end} of ${rows.length}` : "Showing 0 of 0 samples";
+  elements.mlDataPageIndicator.textContent = totalPages ? `Page ${mlDataPage + 1} of ${totalPages}` : "Page 0 of 0";
+  elements.mlDataPrev.disabled = mlDataPage <= 0;
+  elements.mlDataNext.disabled = mlDataPage >= totalPages - 1;
 }
 
 async function createMlCustomDataset() {
@@ -4279,39 +4511,27 @@ async function createMlCustomDataset() {
     showMlNotice("Enter feature names and sample rows.", "error");
     return;
   }
-  const columns = columnsText.split(",").map((c) => c.trim()).filter(Boolean);
   const lines = samplesText.split("\n").map((l) => l.trim()).filter(Boolean);
-  const rows = [];
-  for (const line of lines) {
-    const values = line.split(",").map((v) => v.trim());
-    const row = {};
-    columns.forEach((col, i) => { row[col] = values[i] !== undefined ? values[i] : ""; });
-    rows.push(row);
-  }
+  const { columns, rows } = parseCsvText([columnsText, ...lines].join("\n"));
   const csv = [columns.join(","), ...rows.map((r) => columns.map((c) => r[c] !== undefined ? String(r[c]) : "").join(","))].join("\n");
-  mlDataset = { columns, rows, csv };
-  mlDatasetName = "Custom Data";
-  elements.mlDatasetName.textContent = `Custom Data (${rows.length} rows, ${columns.length} features)`;
-  if (!elements.mlUnsupervisedHint.hidden) {
-    elements.mlTargetSelect.innerHTML = '<option value="">(none — clustering)</option>';
-  } else {
-    renderMlTargetOptions();
-  }
-  updateMlTrainButton();
+  setMlDataset({ columns, rows, csv, name: "", title: "Custom Data", description: "", targetColumn: null });
   showMlNotice(`Custom dataset created: ${rows.length} rows.`, "success");
 }
 
-function renderMlTargetOptions() {
+function renderMlTargetOptions(preferredTarget) {
+  const previous = elements.mlTargetSelect.value;
   elements.mlTargetSelect.innerHTML = "";
   if (!mlDataset) return;
-  const hasCsv = typeof mlDataset.csv === "string";
-  const columns = hasCsv ? mlDataset.csv.split("\n")[0].split(",") : mlDataset.columns;
+  const columns = mlDataset.columns;
   for (const col of columns) {
     const option = document.createElement("option");
     option.value = col;
     option.textContent = col;
     elements.mlTargetSelect.appendChild(option);
   }
+  const wanted = [preferredTarget, previous, columns[columns.length - 1]].find((candidate) => candidate && columns.includes(candidate));
+  if (wanted) elements.mlTargetSelect.value = wanted;
+  renderMlDataPage();
 }
 
 async function trainMlModel() {
@@ -4321,25 +4541,26 @@ async function trainMlModel() {
   elements.mlTrainButton.textContent = "Training…";
   showMlNotice("Training model…", "loading");
 
-  const targetColumn = elements.mlUnsupervisedHint.hidden ? elements.mlTargetSelect.value : "";
+  const isClustering = mlTask === "clustering";
+  const targetColumn = isClustering ? "" : elements.mlTargetSelect.value;
   const testSize = parseFloat(elements.mlTestSize.value) || 0.2;
 
-  let datasetRef = mlDataset;
-  if (mlDataset.csv) {
-    datasetRef = mlDataset.name || "uploaded.csv";
-  }
+  const isBuiltIn = elements.mlDatasetSource.value === "sample" && mlDataset.name;
+  const payload = {
+    command: "train",
+    algorithm: mlSelectedAlgorithm,
+    dataset: isBuiltIn ? mlDataset.name : undefined,
+    csvData: isBuiltIn ? undefined : mlDataset.csv,
+    targetColumn: targetColumn || undefined,
+    testSize,
+    hyperparameters: isClustering ? { n_clusters: parseInt(elements.mlClustersInput.value, 10) || 5 } : {},
+  };
 
   try {
     const response = await fetch("/api/ml/train", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        command: "train",
-        algorithm: mlSelectedAlgorithm,
-        dataset: datasetRef,
-        targetColumn: targetColumn || undefined,
-        testSize,
-      }),
+      body: JSON.stringify(payload),
     });
     const result = await response.json();
     if (!result.success) {
@@ -4357,7 +4578,7 @@ async function trainMlModel() {
     elements.mlResultsWrap.hidden = false;
     elements.mlPredictWrap.hidden = false;
     setupMlPredictForm();
-    loadMlVisualization(mlSelectedAlgorithm);
+    drawMlVisualization();
   } catch (error) {
     showMlNotice(error.message, "error");
     elements.mlTrainButton.disabled = false;
@@ -4396,10 +4617,11 @@ function renderMlResults(result) {
   if (result.featureImportance && result.featureImportance.length) {
     elements.mlFeatureImportanceWrap.hidden = false;
     elements.mlFeatureImportance.innerHTML = "";
+    const maxImportance = Math.max(...result.featureImportance.map((item) => Math.abs(item.importance)), 0) || 1;
     for (const item of result.featureImportance.slice(0, 8)) {
       const el = document.createElement("div");
       el.className = "ml-feature-item";
-      const width = Math.min(100, Math.max(0, (item.importance / 100) * 100));
+      const width = Math.round((Math.abs(item.importance) / maxImportance) * 100);
       el.innerHTML = `<span class="ml-feature-name">${item.feature}</span><div class="ml-feature-bar"><div class="ml-feature-bar-fill" style="width:${width}%"></div></div>`;
       elements.mlFeatureImportance.appendChild(el);
     }
@@ -4431,7 +4653,9 @@ async function predictMl() {
   const features = {};
   const inputs = elements.mlPredictForm.querySelectorAll("input");
   for (const input of inputs) {
-    features[input.dataset.feature] = input.value;
+    const raw = input.value.trim();
+    const numeric = Number(raw);
+    features[input.dataset.feature] = raw !== "" && Number.isFinite(numeric) ? numeric : raw;
   }
   try {
     const response = await fetch("/api/ml/predict", {
@@ -4440,12 +4664,13 @@ async function predictMl() {
       body: JSON.stringify({ command: "predict", modelId: mlModelId, features }),
     });
     const result = await response.json();
-    if (!result.success) {
+    if (result.error) {
       elements.mlPredictResult.textContent = result.error || "Prediction failed.";
       elements.mlPredictResult.style.color = "#a63c3c";
       return;
     }
-    const decoded = result.decodedPredictions ? result.decodedPredictions[0] : result.predictions[0];
+    const decodedRaw = result.decodedPredictions ? result.decodedPredictions[0] : result.predictions[0];
+    const decoded = typeof decodedRaw === "number" ? decodedRaw.toFixed(2) : decodedRaw;
     elements.mlPredictResult.textContent = `Prediction: ${decoded}`;
     elements.mlPredictResult.style.color = "#237b60";
   } catch (error) {
@@ -4454,87 +4679,346 @@ async function predictMl() {
   }
 }
 
-function loadMlVisualization(algorithm) {
-  const map = {
-    "decision-tree": "/playgrounds/4.html",
-    "kmeans": "/playgrounds/6.html",
-    "knn": "/playgrounds/7.html",
-    "linear-regression": "/playgrounds/8.html",
-    "logistic-regression": "/playgrounds/9.html",
-    "naive-bayes": "/playgrounds/11.html",
-    "svm": "/playgrounds/13.html",
-    "neural-network": "/playgrounds/16.html",
-  };
-  const src = map[algorithm];
-  if (src) {
-    elements.mlVisualizationFrame.src = src;
-  } else {
-    elements.mlVisualizationFrame.src = "about:blank";
+const ML_VIZ_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d"];
+
+function formatVizValue(value) {
+  if (!Number.isFinite(value)) return "—";
+  const abs = Math.abs(value);
+  if (abs >= 10000) return Math.round(value).toLocaleString();
+  if (abs >= 1000) return Math.round(value).toLocaleString();
+  if (abs >= 100) return value.toFixed(0);
+  if (abs >= 10) return value.toFixed(1);
+  return String(parseFloat(value.toFixed(2)));
+}
+
+function mlNumericColumns(excludeColumn) {
+  if (!mlDataset) return [];
+  return mlDataset.columns.filter((col) => {
+    if (col === excludeColumn) return false;
+    let numeric = 0;
+    for (const row of mlDataset.rows) {
+      const raw = row[col];
+      if (raw !== undefined && String(raw).trim() !== "" && Number.isFinite(Number(raw))) numeric += 1;
+    }
+    return mlDataset.rows.length > 0 && numeric / mlDataset.rows.length >= 0.8;
+  });
+}
+
+function setMlVizLegend(items) {
+  const legend = elements.mlVizLegend;
+  if (!legend) return;
+  legend.replaceChildren();
+  for (const item of items) {
+    const wrap = document.createElement("span");
+    wrap.className = "lg-item";
+    if (item.x) {
+      const mark = document.createElement("span");
+      mark.className = "lg-x";
+      mark.textContent = "✕";
+      wrap.appendChild(mark);
+    } else {
+      const dot = document.createElement("span");
+      dot.className = "lg-dot";
+      dot.style.background = item.color || "#2563eb";
+      wrap.appendChild(dot);
+    }
+    wrap.appendChild(document.createTextNode(item.label));
+    legend.appendChild(wrap);
   }
+}
+
+function drawMlVisualization() {
+  const canvas = elements.mlVizCanvas;
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const width = Math.round(rect.width);
+  const height = Math.round(rect.height) || 420;
+  if (width < 80) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = "#fbfcff";
+  ctx.fillRect(0, 0, width, height);
+
+  const titleEl = elements.mlVizTitle;
+  const captionEl = elements.mlVizCaption;
+
+  if (!mlDataset || !mlDataset.rows.length) {
+    titleEl.textContent = "Dataset visualization";
+    captionEl.textContent = "Load a dataset to see it plotted here.";
+    setMlVizLegend([]);
+    ctx.fillStyle = "#97a1b1";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("No dataset loaded", width / 2, height / 2);
+    return;
+  }
+
+  const margin = { left: 68, right: 18, top: 16, bottom: 48 };
+  const plotW = width - margin.left - margin.right;
+  const plotH = height - margin.top - margin.bottom;
+
+  function paddedRange(values) {
+    const finite = values.filter((v) => Number.isFinite(v));
+    if (!finite.length) return [0, 1];
+    let min = Math.min(...finite);
+    let max = Math.max(...finite);
+    if (min === max) { min -= 0.5; max += 0.5; }
+    const pad = (max - min) * 0.08;
+    return [min - pad, max + pad];
+  }
+
+  function drawAxes(xRange, yRange, xLabel, yLabel) {
+    const sx = (v) => margin.left + ((v - xRange[0]) / (xRange[1] - xRange[0])) * plotW;
+    const sy = (v) => margin.top + plotH - ((v - yRange[0]) / (yRange[1] - yRange[0])) * plotH;
+    ctx.strokeStyle = "#e6ebf2";
+    ctx.fillStyle = "#738098";
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i += 1) {
+      const xv = xRange[0] + ((xRange[1] - xRange[0]) * i) / 4;
+      const yv = yRange[0] + ((yRange[1] - yRange[0]) * i) / 4;
+      ctx.beginPath(); ctx.moveTo(sx(xv), margin.top); ctx.lineTo(sx(xv), margin.top + plotH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(margin.left, sy(yv)); ctx.lineTo(margin.left + plotW, sy(yv)); ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillText(formatVizValue(xv), sx(xv), margin.top + plotH + 16);
+      ctx.textAlign = "right";
+      ctx.fillText(formatVizValue(yv), margin.left - 8, sy(yv) + 3);
+    }
+    return { sx, sy };
+  }
+
+  function dot(sx, sy, px, py, color, radius, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha === undefined ? 0.8 : alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(sx(px), sy(py), radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function cross(sx, sy, px, py, size, color, lineWidth) {
+    const x = sx(px); const y = sy(py);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth || 2;
+    ctx.beginPath();
+    ctx.moveTo(x - size, y - size); ctx.lineTo(x + size, y + size);
+    ctx.moveTo(x + size, y - size); ctx.lineTo(x - size, y + size);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function finishAxes(sx, sy, xRange, yRange, xLabel, yLabel) {
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.strokeRect(margin.left, margin.top, plotW, plotH);
+    ctx.fillStyle = "#4d5a70";
+    ctx.font = "600 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(xLabel, margin.left + plotW / 2, height - 8);
+    ctx.save();
+    ctx.translate(14, margin.top + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText(yLabel, 0, 0);
+    ctx.restore();
+  }
+
+  const viz = mlResults && mlResults.visualization ? mlResults.visualization : null;
+  const datasetRows = mlDataset.rows;
+
+  // --- Model view: classification scatter with test overlays ---
+  if (viz && viz.type === "classification" && Array.isArray(viz.testPoints) && viz.testPoints.length) {
+    const targetColumn = elements.mlTargetSelect.value || mlResults.targetColumn || mlDataset.columns[mlDataset.columns.length - 1];
+    const classes = [];
+    for (const row of datasetRows) {
+      const label = String(row[targetColumn]);
+      if (!classes.includes(label)) classes.push(label);
+    }
+    const colorFor = (label) => ML_VIZ_COLORS[Math.max(0, classes.indexOf(String(label))) % ML_VIZ_COLORS.length];
+    const xs = datasetRows.map((r) => Number(r[viz.xFeature])).concat(viz.testPoints.map((p) => Number(p.x)));
+    const ys = datasetRows.map((r) => Number(r[viz.yFeature])).concat(viz.testPoints.map((p) => Number(p.y)));
+    const xRange = paddedRange(xs); const yRange = paddedRange(ys);
+    const { sx, sy } = drawAxes(xRange, yRange, viz.xFeature, viz.yFeature);
+    for (const row of datasetRows) {
+      const px = Number(row[viz.xFeature]); const py = Number(row[viz.yFeature]);
+      if (Number.isFinite(px) && Number.isFinite(py)) dot(sx, sy, px, py, colorFor(row[targetColumn]), 4, 0.5);
+    }
+    let wrong = 0;
+    for (const point of viz.testPoints) {
+      const px = Number(point.x); const py = Number(point.y);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+      ctx.save();
+      ctx.strokeStyle = "#111827"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(sx(px), sy(py), 7, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      if (String(point.actual) !== String(point.predicted)) { wrong += 1; cross(sx, sy, px, py, 5, "#dc2626", 2); }
+    }
+    finishAxes(sx, sy, xRange, yRange, viz.xFeature, viz.yFeature);
+    titleEl.textContent = "Classification — test predictions on the dataset";
+    captionEl.textContent = `${viz.xFeature} vs ${viz.yFeature} for "${mlDatasetName}". Points are coloured by the actual ${targetColumn}; rings are test samples and a red ✕ marks a misclassified test sample (${wrong} of ${viz.testPoints.length}).`;
+    setMlVizLegend([
+      ...classes.map((label, i) => ({ color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length], label })),
+      { x: true, label: "Misclassified test sample" },
+    ]);
+    return;
+  }
+
+  // --- Model view: regression parity plot ---
+  if (viz && viz.type === "regression" && Array.isArray(viz.testPoints) && viz.testPoints.length) {
+    const targetColumn = mlResults.targetColumn || "target";
+    const actuals = viz.testPoints.map((p) => Number(p.actual));
+    const predicted = viz.testPoints.map((p) => Number(p.predicted));
+    const both = paddedRange(actuals.concat(predicted));
+    const { sx, sy } = drawAxes(both, both, `Actual ${targetColumn}`, `Predicted ${targetColumn}`);
+    ctx.save();
+    ctx.strokeStyle = "#94a3b8"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(sx(both[0]), sy(both[0])); ctx.lineTo(sx(both[1]), sy(both[1])); ctx.stroke();
+    ctx.restore();
+    viz.testPoints.forEach((point) => {
+      const px = Number(point.actual); const py = Number(point.predicted);
+      if (Number.isFinite(px) && Number.isFinite(py)) dot(sx, sy, px, py, "#2563eb", 4.5, 0.85);
+    });
+    finishAxes(sx, sy, both, both, `Actual ${targetColumn}`, `Predicted ${targetColumn}`);
+    const m = mlResults.metrics || {};
+    titleEl.textContent = "Regression — actual vs predicted (test set)";
+    captionEl.textContent = `Each point is a test sample from "${mlDatasetName}": horizontal position is the actual ${targetColumn}, vertical position is the model's prediction. The dashed line is a perfect prediction.${m.rmse !== undefined ? ` RMSE ${formatVizValue(Number(m.rmse))}, R² ${m.r2 !== undefined ? Number(m.r2).toFixed(3) : "—"}.` : ""}`;
+    setMlVizLegend([{ color: "#2563eb", label: "Test sample" }, { color: "#94a3b8", label: "Perfect prediction" }]);
+    return;
+  }
+
+  // --- Model view: clustering ---
+  if (viz && viz.type === "clustering") {
+    const labels = mlResults.clusterLabels || [];
+    const clusters = [...new Set(labels)].sort((a, b) => a - b);
+    const xs = datasetRows.map((r) => Number(r[viz.xFeature]));
+    const ys = datasetRows.map((r) => Number(r[viz.yFeature]));
+    const xRange = paddedRange(xs); const yRange = paddedRange(ys);
+    const { sx, sy } = drawAxes(xRange, yRange, viz.xFeature, viz.yFeature);
+    datasetRows.forEach((row, i) => {
+      const px = Number(row[viz.xFeature]); const py = Number(row[viz.yFeature]);
+      if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+      const cluster = labels[i];
+      const color = cluster === undefined ? "#94a3b8" : ML_VIZ_COLORS[Number(cluster) % ML_VIZ_COLORS.length];
+      dot(sx, sy, px, py, color, 4.5, 0.8);
+    });
+    for (const centroid of viz.centroids || []) {
+      cross(sx, sy, Number(centroid.x), Number(centroid.y), 8, "#111827", 2.5);
+    }
+    finishAxes(sx, sy, xRange, yRange, viz.xFeature, viz.yFeature);
+    const m = mlResults.metrics || {};
+    titleEl.textContent = "Clustering — K-Means groups";
+    captionEl.textContent = `Every sample of "${mlDatasetName}" coloured by its assigned cluster; ✕ marks each cluster centroid.${m.silhouette !== undefined && m.silhouette !== null ? ` Silhouette score ${Number(m.silhouette).toFixed(3)}.` : ""}`;
+    setMlVizLegend([
+      ...clusters.map((c) => ({ color: ML_VIZ_COLORS[Number(c) % ML_VIZ_COLORS.length], label: `Cluster ${c}` })),
+      { x: true, label: "Centroid" },
+    ]);
+    return;
+  }
+
+  // --- Dataset view (before training) ---
+  const selectedTarget = mlTask === "clustering" ? "" : (elements.mlTargetSelect.value || "");
+  let xFeature = "";
+  let yFeature = "";
+  let points = [];
+  let legend = [];
+  let caption = "";
+  if (mlTask === "regression" && selectedTarget) {
+    const numeric = mlNumericColumns(selectedTarget);
+    xFeature = numeric[0] || "";
+    yFeature = selectedTarget;
+    points = datasetRows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: "#2563eb" }));
+    legend = [{ color: "#2563eb", label: "Sample" }];
+    caption = `${xFeature} vs ${yFeature} for every sample in "${mlDatasetName}". Train a model to see its predictions on the test split.`;
+  } else if (mlTask === "clustering") {
+    const numeric = mlNumericColumns("");
+    xFeature = numeric[0] || "";
+    yFeature = numeric[1] || xFeature;
+    points = datasetRows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: "#64748b" }));
+    legend = [{ color: "#64748b", label: "Customer sample" }];
+    caption = `${xFeature} vs ${yFeature} for every sample in "${mlDatasetName}". Train K-Means to colour samples by cluster.`;
+  } else {
+    const targetColumn = selectedTarget || mlDataset.columns[mlDataset.columns.length - 1];
+    const numeric = mlNumericColumns(targetColumn);
+    xFeature = numeric[0] || mlDataset.columns[0];
+    yFeature = numeric[1] || xFeature;
+    const classes = [];
+    for (const row of datasetRows) {
+      const label = String(row[targetColumn]);
+      if (!classes.includes(label)) classes.push(label);
+    }
+    const colorFor = (label) => ML_VIZ_COLORS[Math.max(0, classes.indexOf(String(label))) % ML_VIZ_COLORS.length];
+    points = datasetRows.map((row) => ({ x: Number(row[xFeature]), y: Number(row[yFeature]), color: colorFor(row[targetColumn]) }));
+    legend = classes.map((label, i) => ({ color: ML_VIZ_COLORS[i % ML_VIZ_COLORS.length], label }));
+    caption = `${xFeature} vs ${yFeature} for every sample in "${mlDatasetName}", coloured by ${targetColumn}. Train a model to overlay its test predictions.`;
+  }
+
+  if (!xFeature || !yFeature) {
+    titleEl.textContent = "Dataset visualization";
+    captionEl.textContent = `Saved dataset "${mlDatasetName}" has no pair of numeric columns to plot.`;
+    setMlVizLegend([]);
+    ctx.fillStyle = "#97a1b1"; ctx.font = "12px system-ui, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("No numeric feature pair to plot", width / 2, height / 2);
+    return;
+  }
+
+  const xRange = paddedRange(points.map((p) => p.x));
+  const yRange = paddedRange(points.map((p) => p.y));
+  const { sx, sy } = drawAxes(xRange, yRange, xFeature, yFeature);
+  for (const point of points) {
+    if (Number.isFinite(point.x) && Number.isFinite(point.y)) dot(sx, sy, point.x, point.y, point.color, 4, 0.7);
+  }
+  finishAxes(sx, sy, xRange, yRange, xFeature, yFeature);
+  titleEl.textContent = "Dataset visualization";
+  captionEl.textContent = caption;
+  setMlVizLegend(legend);
 }
 
 function setupMlEventListeners() {
   if (mlListenersSetup) return;
   mlListenersSetup = true;
   elements.mlBackToMenu.addEventListener("click", () => showPage("home"));
+  document.querySelectorAll(".ml-task-tab").forEach((tab) => {
+    tab.addEventListener("click", () => setMlTask(tab.dataset.mlTask, { autoLoad: true }));
+  });
   elements.mlDatasetSource.addEventListener("change", (event) => {
     switchMlDatasetSource(event.target.value);
   });
-  elements.mlSampleSelect.addEventListener("change", async (event) => {
-    const name = event.target.value;
-    if (!name) return;
-    try {
-      const response = await fetch(`/api/samples/${encodeURIComponent(name)}`);
-      if (!response.ok) throw new Error("Could not load dataset.");
-      const csv = await response.text();
-      const lines = csv.trim().split("\n");
-      const columns = lines[0].split(",").map((c) => c.trim());
-      const rows = [];
-      for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(",").map((v) => v.trim());
-        const row = {};
-        columns.forEach((col, i) => { row[col] = values[i] !== undefined ? values[i] : ""; });
-        rows.push(row);
-      }
-      mlDataset = { columns, rows, csv, name };
-      mlDatasetName = name;
-      elements.mlDatasetName.textContent = `${name} (${rows.length} rows, ${columns.length} features)`;
-      if (!elements.mlUnsupervisedHint.hidden) {
-        elements.mlTargetSelect.innerHTML = '<option value="">(none — clustering)</option>';
-      } else {
-        renderMlTargetOptions();
-      }
-      updateMlTrainButton();
-    } catch (error) {
-      showMlNotice(error.message, "error");
-    }
+  elements.mlSampleSelect.addEventListener("change", (event) => {
+    loadMlDatasetByName(event.target.value);
   });
   elements.mlFileInput.addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
     try {
       const csv = await file.text();
-      const lines = csv.trim().split("\n");
-      const columns = lines[0].split(",").map((c) => c.trim());
-      const rows = [];
-      for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(",").map((v) => v.trim());
-        const row = {};
-        columns.forEach((col, i) => { row[col] = values[i] !== undefined ? values[i] : ""; });
-        rows.push(row);
-      }
-      mlDataset = { columns, rows, csv, name: file.name };
-      mlDatasetName = file.name;
-      elements.mlDatasetName.textContent = `${file.name} (${rows.length} rows, ${columns.length} features)`;
-      if (!elements.mlUnsupervisedHint.hidden) {
-        elements.mlTargetSelect.innerHTML = '<option value="">(none — clustering)</option>';
-      } else {
-        renderMlTargetOptions();
-      }
-      updateMlTrainButton();
+      const { columns, rows } = parseCsvText(csv);
+      setMlDataset({ columns, rows, csv, name: "", title: file.name, description: "", targetColumn: null });
     } catch (error) {
       showMlNotice(error.message, "error");
     }
+  });
+  elements.mlAlgorithmSelect.addEventListener("change", (event) => {
+    selectMlAlgorithm(event.target.value);
+    clearMlResults();
+    drawMlVisualization();
+  });
+  elements.mlTargetSelect.addEventListener("change", () => { renderMlDataPage(); drawMlVisualization(); });
+  let mlResizeTimer = null;
+  window.addEventListener("resize", () => {
+    if (elements.mlScreen.hidden) return;
+    clearTimeout(mlResizeTimer);
+    mlResizeTimer = setTimeout(drawMlVisualization, 120);
+  });
+  elements.mlDataPrev.addEventListener("click", () => {
+    if (mlDataPage > 0) { mlDataPage -= 1; renderMlDataPage(); }
+  });
+  elements.mlDataNext.addEventListener("click", () => {
+    const totalPages = mlDataset ? Math.ceil(mlDataset.rows.length / ML_PAGE_SIZE) : 0;
+    if (mlDataPage < totalPages - 1) { mlDataPage += 1; renderMlDataPage(); }
   });
   elements.mlCustomCreate.addEventListener("click", createMlCustomDataset);
   elements.mlTrainButton.addEventListener("click", trainMlModel);

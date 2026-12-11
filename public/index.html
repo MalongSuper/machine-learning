@@ -685,36 +685,43 @@
               <div>
                 <p class="eyebrow">MACHINE LEARNING PLAYGROUND</p>
                 <h1 id="ml-playground-title">Train &amp; Evaluate Models</h1>
-                <p class="page-lede">Select a dataset, choose an algorithm, train a real model, and explore results with live metrics.</p>
+                <p class="page-lede">Pick a task — classification, regression or clustering — preview its 200 samples page by page, choose a model, and train on real data.</p>
               </div>
             </div>
+
+            <div class="ml-task-tabs" role="tablist" aria-label="Task type">
+              <button class="ml-task-tab active" type="button" role="tab" aria-selected="true" data-ml-task="classification">Classification</button>
+              <button class="ml-task-tab" type="button" role="tab" aria-selected="false" data-ml-task="regression">Regression</button>
+              <button class="ml-task-tab" type="button" role="tab" aria-selected="false" data-ml-task="clustering">Clustering</button>
+            </div>
+            <p id="ml-task-hint" class="ml-task-hint">Predict a class label. Datasets: Iris, Wine, Breast Cancer. Models: logistic &amp; softmax regression, trees, forests, boosting, KNN, Naive Bayes, SVM, neural network.</p>
 
             <div class="ml-playground-layout">
               <div class="ml-playground-sidebar">
                 <section class="ml-panel">
                   <h3>Dataset</h3>
                   <div class="ml-field">
-                    <label>Dataset source</label>
+                    <label for="ml-dataset-source">Dataset source</label>
                     <select id="ml-dataset-source">
-                      <option value="sample">Sample dataset</option>
+                      <option value="sample">Built-in dataset (200 samples)</option>
                       <option value="upload">Upload CSV</option>
                       <option value="custom">Create custom data</option>
                     </select>
                   </div>
                   <div id="ml-sample-select-wrap" class="ml-field">
-                    <label>Sample dataset</label>
+                    <label for="ml-sample-select">Dataset</label>
                     <select id="ml-sample-select">
-                      <option value="">Loading sample datasets…</option>
+                      <option value="">Loading datasets…</option>
                     </select>
                   </div>
                   <div id="ml-upload-wrap" class="ml-field" hidden>
-                    <label>Upload CSV file</label>
+                    <label for="ml-file-input">Upload CSV file</label>
                     <input id="ml-file-input" type="file" accept=".csv,text/csv">
                   </div>
                   <div id="ml-custom-wrap" class="ml-field" hidden>
-                    <label>Feature names (comma-separated)</label>
+                    <label for="ml-custom-columns">Feature names (comma-separated)</label>
                     <input id="ml-custom-columns" type="text" value="Age, Study Hours, Score, Result" autocomplete="off">
-                    <label class="ml-field" style="margin-top:8px">Samples (one per line, comma-separated)</label>
+                    <label class="ml-field" style="margin-top:8px" for="ml-custom-samples">Samples (one per line, comma-separated)</label>
                     <textarea id="ml-custom-samples" rows="6">18, 2, 55, No
 19, 3, 62, No
 20, 4, 68, No
@@ -723,25 +730,36 @@
 23, 7, 85, Yes</textarea>
                     <button id="ml-custom-create" class="button button-primary" type="button" style="width:100%;margin-top:8px">Create dataset</button>
                   </div>
-                  <div id="ml-dataset-name" class="ml-dataset-name" style="margin-top:12px;font-weight:600;font-size:13px;color:#4a5568"></div>
+                  <div id="ml-dataset-name" class="ml-dataset-name"></div>
+                  <p id="ml-dataset-desc" class="ml-hint"></p>
                 </section>
 
                 <section class="ml-panel" style="margin-top:16px">
                   <h3>Target &amp; Split</h3>
-                  <div class="ml-field">
-                    <label>Target column</label>
+                  <div id="ml-target-field" class="ml-field">
+                    <label for="ml-target-select">Target column</label>
                     <select id="ml-target-select"></select>
                   </div>
-                  <div class="ml-field">
-                    <label>Test size</label>
+                  <div id="ml-test-size-field" class="ml-field">
+                    <label for="ml-test-size">Test size</label>
                     <input id="ml-test-size" type="number" min="0.1" max="0.5" step="0.1" value="0.2">
                   </div>
-                  <p id="ml-unsupervised-hint" class="ml-hint" hidden>K-Means is unsupervised — no target column needed.</p>
+                  <div id="ml-clusters-field" class="ml-field" hidden>
+                    <label for="ml-clusters-input">Clusters (k)</label>
+                    <input id="ml-clusters-input" type="number" min="2" max="10" step="1" value="5">
+                  </div>
+                  <p id="ml-unsupervised-hint" class="ml-hint" hidden>Clustering is unsupervised — the model groups samples by similarity, no target column is needed.</p>
                 </section>
 
                 <section class="ml-panel" style="margin-top:16px">
-                  <h3>Algorithm</h3>
-                  <div id="ml-algorithm-list" class="ml-algorithm-list"></div>
+                  <h3>Model</h3>
+                  <div class="ml-field">
+                    <label for="ml-algorithm-select">Algorithm</label>
+                    <select id="ml-algorithm-select">
+                      <option value="">Loading models…</option>
+                    </select>
+                  </div>
+                  <p id="ml-algorithm-desc" class="ml-hint"></p>
                 </section>
 
                 <div id="ml-train-notice" class="ml-notice" role="status" aria-live="polite" hidden></div>
@@ -750,6 +768,29 @@
               </div>
 
               <div class="ml-playground-main">
+                <section class="ml-panel ml-data-panel" aria-label="Dataset preview">
+                  <div class="ml-data-heading">
+                    <h3>Data preview</h3>
+                    <span id="ml-data-meta" class="ml-data-meta">No dataset loaded</span>
+                  </div>
+                  <div class="ml-data-table-wrap">
+                    <table class="ml-data-table">
+                      <thead id="ml-data-head"></thead>
+                      <tbody id="ml-data-body">
+                        <tr><td class="ml-data-empty">Select a dataset to preview its samples.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="ml-data-pagination">
+                    <span id="ml-data-caption">Showing 0 of 0 samples</span>
+                    <div class="ml-data-page-controls">
+                      <button id="ml-data-prev" class="page-button" type="button" aria-label="Previous page" disabled>←</button>
+                      <span id="ml-data-page-indicator">Page 0 of 0</span>
+                      <button id="ml-data-next" class="page-button" type="button" aria-label="Next page" disabled>→</button>
+                    </div>
+                  </div>
+                </section>
+
                 <div id="ml-results-wrap" class="ml-results-wrap" hidden>
                   <div class="ml-metrics-grid" id="ml-metrics-grid"></div>
                   <div class="ml-feature-importance" id="ml-feature-importance-wrap" hidden>
@@ -770,8 +811,10 @@
                 </div>
 
                 <div class="ml-visualization-wrap">
-                  <h3>Visualization</h3>
-                  <iframe id="ml-visualization-frame" class="ml-visualization-frame" src="about:blank" title="Algorithm visualization" sandbox="allow-scripts"></iframe>
+                  <h3 id="ml-viz-title">Dataset visualization</h3>
+                  <p id="ml-viz-caption" class="ml-viz-caption">Load a dataset to see it plotted here.</p>
+                  <canvas id="ml-viz-canvas" class="ml-viz-canvas" aria-label="Visualization of the current dataset"></canvas>
+                  <div id="ml-viz-legend" class="ml-viz-legend"></div>
                 </div>
               </div>
             </div>

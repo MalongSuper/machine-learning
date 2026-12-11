@@ -54,26 +54,47 @@ CLASSIFICATION_ALGORITHMS = ["logistic-regression", "softmax-regression", "decis
 CLUSTERING_ALGORITHMS = ["kmeans"]
 
 ALGORITHM_INFO = {
-    "linear-regression": {"type": "regression", "category": "Supervised", "description": "Predicts a continuous target value using a linear relationship."},
-    "logistic-regression": {"type": "classification", "category": "Supervised", "description": "Binary classification using the logistic function."},
-    "softmax-regression": {"type": "classification", "category": "Supervised", "description": "Multiclass classification using the softmax function."},
-    "kmeans": {"type": "clustering", "category": "Unsupervised", "description": "Partitions data into k clusters by minimizing within-cluster variance."},
-    "decision-tree": {"type": "classification", "category": "Supervised", "description": "Tree-based classifier that splits on feature thresholds."},
-    "random-forest": {"type": "classification", "category": "Supervised", "description": "Ensemble of decision trees trained with bagging."},
-    "gradient-boosting": {"type": "classification", "category": "Supervised", "description": "Boosted ensemble of shallow decision trees."},
-    "knn": {"type": "classification", "category": "Supervised", "description": "Classifies by majority vote of nearest neighbors."},
-    "naive-bayes": {"type": "classification", "category": "Supervised", "description": "Probabilistic classifier based on Bayes' theorem with independence assumptions."},
-    "svm": {"type": "classification", "category": "Supervised", "description": "Finds the maximum-margin hyperplane separating classes."},
-    "neural-network": {"type": "classification", "category": "Supervised", "description": "Multi-layer perceptron with backpropagation training."},
+    "linear-regression": {"title": "Linear Regression", "type": "regression", "category": "Supervised", "description": "Predicts a continuous target value using a linear relationship."},
+    "logistic-regression": {"title": "Logistic Regression", "type": "classification", "category": "Supervised", "description": "Binary classification using the logistic function."},
+    "softmax-regression": {"title": "Softmax Regression", "type": "classification", "category": "Supervised", "description": "Multiclass classification using the softmax function."},
+    "kmeans": {"title": "K-Means Clustering", "type": "clustering", "category": "Unsupervised", "description": "Partitions data into k clusters by minimizing within-cluster variance."},
+    "decision-tree": {"title": "Decision Tree", "type": "classification", "category": "Supervised", "description": "Tree-based classifier that splits on feature thresholds."},
+    "random-forest": {"title": "Random Forest", "type": "classification", "category": "Supervised", "description": "Ensemble of decision trees trained with bagging."},
+    "gradient-boosting": {"title": "Gradient Boosting", "type": "classification", "category": "Supervised", "description": "Boosted ensemble of shallow decision trees."},
+    "knn": {"title": "K-Nearest Neighbors (KNN)", "type": "classification", "category": "Supervised", "description": "Classifies by majority vote of nearest neighbors."},
+    "naive-bayes": {"title": "Naive Bayes", "type": "classification", "category": "Supervised", "description": "Probabilistic classifier based on Bayes' theorem with independence assumptions."},
+    "svm": {"title": "Support Vector Machine (SVM)", "type": "classification", "category": "Supervised", "description": "Finds the maximum-margin hyperplane separating classes."},
+    "neural-network": {"title": "Neural Network (MLP)", "type": "classification", "category": "Supervised", "description": "Multi-layer perceptron with backpropagation training."},
+    "decision-tree-reg": {"title": "Decision Tree", "type": "regression", "category": "Supervised", "description": "Tree-based regressor that splits on feature thresholds."},
+    "random-forest-reg": {"title": "Random Forest", "type": "regression", "category": "Supervised", "description": "Ensemble of decision-tree regressors trained with bagging."},
+    "gradient-boosting-reg": {"title": "Gradient Boosting", "type": "regression", "category": "Supervised", "description": "Boosted ensemble of shallow decision-tree regressors."},
+    "knn-reg": {"title": "K-Nearest Neighbors (KNN)", "type": "regression", "category": "Supervised", "description": "Predicts by averaging the nearest neighbors."},
+    "svm-reg": {"title": "Support Vector Regression (SVR)", "type": "regression", "category": "Supervised", "description": "Maximum-margin regression with a tube tolerance."},
+    "neural-network-reg": {"title": "Neural Network (MLP)", "type": "regression", "category": "Supervised", "description": "Multi-layer perceptron regressor with backpropagation training."},
+}
+
+# Built-in catalog: filename -> task, display title, default target column.
+DATASET_CATALOG = {
+    "iris.csv": {"title": "Iris", "task": "classification", "targetColumn": "Species", "description": "Flower measurements classified by species (200 samples)."},
+    "wine.csv": {"title": "Wine", "task": "classification", "targetColumn": "Class", "description": "Wine chemistry classified by cultivar (200 samples)."},
+    "breast_cancer.csv": {"title": "Breast Cancer", "task": "classification", "targetColumn": "Diagnosis", "description": "Tumor features classified as benign or malignant (200 samples)."},
+    "height_weight.csv": {"title": "Height & Weight", "task": "regression", "targetColumn": "Weight_kg", "description": "Predict body weight from height, age and sex (200 samples)."},
+    "house_prices.csv": {"title": "House Prices", "task": "regression", "targetColumn": "Price", "description": "Predict house price from size, rooms and age (200 samples)."},
+    "diabetes.csv": {"title": "Diabetes", "task": "regression", "targetColumn": "DiseaseProgression", "description": "Predict one-year disease progression from diagnostic measures (200 samples)."},
+    "customer_segmentation.csv": {"title": "Customer Segmentation", "task": "clustering", "targetColumn": None, "description": "Group customers by age, income and spending behaviour (200 samples)."},
 }
 
 def log(msg):
     print(msg, file=sys.stderr)
 
-def load_dataset(name):
-    path = os.path.join(DATASETS_ROOT, name)
+def load_dataset(name, csv_data=None):
+    if csv_data:
+        from io import StringIO
+        return pd.read_csv(StringIO(csv_data))
+    safe_name = os.path.basename(name or "")
+    path = os.path.join(DATASETS_ROOT, safe_name)
     if not os.path.exists(path):
-        raise ValueError(f"Dataset '{name}' not found.")
+        raise ValueError(f"Dataset '{safe_name}' not found.")
     return pd.read_csv(path)
 
 def prepare_features(df, target_column):
@@ -89,11 +110,11 @@ def prepare_features(df, target_column):
         le = LabelEncoder()
         X[col] = le.fit_transform(X[col].astype(str))
         encoders[col] = le
-    if y is not None:
-        if not pd.api.types.is_numeric_dtype(y):
-            le = LabelEncoder()
-            y = le.fit_transform(y.astype(str))
-    return X, y, encoders
+    target_encoder = None
+    if y is not None and not pd.api.types.is_numeric_dtype(y):
+        target_encoder = LabelEncoder()
+        y = target_encoder.fit_transform(y.astype(str))
+    return X, y, encoders, target_encoder
 
 def save_model(model, model_id, encoders, scaler=None, feature_names=None, target_encoder=None):
     path = os.path.join(MODELS_ROOT, f"{model_id}.joblib")
@@ -143,13 +164,23 @@ def handle_train(params):
 
     if not algorithm:
         raise ValueError("algorithm is required")
-    if not dataset_name:
+    csv_data = params.get("csvData")
+    if not dataset_name and not csv_data:
         raise ValueError("dataset is required")
 
-    df = load_dataset(dataset_name)
+    # Reject mismatched model/task pairs for built-in catalog datasets.
+    catalog_entry = DATASET_CATALOG.get(os.path.basename(dataset_name or ""))
+    algo_info = ALGORITHM_INFO.get(algorithm)
+    if catalog_entry and algo_info and algo_info["type"] != catalog_entry["task"]:
+        raise ValueError(
+            f"'{catalog_entry['title']}' is a {catalog_entry['task']} dataset, "
+            f"but '{algo_info['title']}' is a {algo_info['type']} model. Pick matching types."
+        )
+
+    df = load_dataset(dataset_name, csv_data)
 
     if algorithm == "kmeans":
-        X, _, encoders = prepare_features(df, None)
+        X, _, encoders, _ = prepare_features(df, None)
         feature_names = X.columns.tolist()
         scaler = StandardScaler()
         X_scaled = scaler.fit_transform(X)
@@ -164,6 +195,15 @@ def handle_train(params):
         inertia = float(model.inertia_)
         model_id = str(uuid.uuid4())
         save_model(model, model_id, encoders, scaler=scaler, feature_names=feature_names)
+        centers_orig = scaler.inverse_transform(model.cluster_centers_)
+        x_feature = feature_names[0] if feature_names else "x"
+        y_feature = feature_names[1] if len(feature_names) > 1 else x_feature
+        x_idx = feature_names.index(x_feature)
+        y_idx = feature_names.index(y_feature)
+        centroids = [
+            {"cluster": int(i), "x": float(centers_orig[i][x_idx]), "y": float(centers_orig[i][y_idx])}
+            for i in range(len(centers_orig))
+        ]
         return {
             "success": True,
             "modelId": model_id,
@@ -176,6 +216,8 @@ def handle_train(params):
                 "clusters": n_clusters,
             },
             "clusterLabels": [int(l) for l in labels],
+            "centroids": centroids,
+            "visualization": {"type": "clustering", "xFeature": x_feature, "yFeature": y_feature, "centroids": centroids},
             "featureNames": feature_names,
             "trainSize": len(X),
             "testSize": 0,
@@ -184,13 +226,13 @@ def handle_train(params):
     if target_column not in df.columns:
         raise ValueError(f"Target column '{target_column}' not found in dataset.")
 
-    X, y, encoders = prepare_features(df, target_column)
+    X, y, encoders, target_encoder = prepare_features(df, target_column)
     feature_names = X.columns.tolist()
 
-    le_target = None
-    if y is not None and not np.issubdtype(y.dtype, np.number):
-        le_target = LabelEncoder()
-        y = le_target.fit_transform(y.astype(str))
+    def decode_label(value):
+        if target_encoder is not None:
+            return str(target_encoder.inverse_transform([int(value)])[0])
+        return int(value)
 
     is_regression = algorithm in REGRESSION_ALGORITHMS
     model_map = REGRESSORS if is_regression else CLASSIFIERS
@@ -204,7 +246,12 @@ def handle_train(params):
         if hasattr(model, key):
             setattr(model, key, value)
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=42)
+    split_kwargs = {"test_size": test_size, "random_state": 42}
+    if not is_regression:
+        _, class_counts = np.unique(y, return_counts=True)
+        if len(class_counts) > 1 and class_counts.min() >= 2:
+            split_kwargs["stratify"] = y
+    X_train, X_test, y_train, y_test = train_test_split(X, y, **split_kwargs)
 
     scaler = StandardScaler()
     X_train_s = scaler.fit_transform(X_train)
@@ -214,7 +261,7 @@ def handle_train(params):
     y_pred = model.predict(X_test_s)
 
     model_id = str(uuid.uuid4())
-    save_model(model, model_id, encoders, scaler=scaler, feature_names=feature_names, target_encoder=le_target)
+    save_model(model, model_id, encoders, scaler=scaler, feature_names=feature_names, target_encoder=target_encoder)
 
     result = {
         "success": True,
@@ -239,13 +286,41 @@ def handle_train(params):
     else:
         labels = sorted(set([int(v) for v in y_test]) | set([int(v) for v in y_pred]))
         result["metrics"] = compute_classification_metrics(y_test, y_pred, labels)
-        result["predictions"] = [int(v) for v in y_pred[:20]]
-        result["actuals"] = [int(v) for v in y_test[:20]]
-        result["labels"] = labels
+        result["predictions"] = [decode_label(v) for v in y_pred[:20]]
+        result["actuals"] = [decode_label(v) for v in y_test[:20]]
+        result["labels"] = [decode_label(v) for v in labels]
         if hasattr(model, "feature_importances_"):
             result["featureImportance"] = [{"feature": f, "importance": float(v)} for f, v in zip(feature_names, model.feature_importances_)]
         elif hasattr(model, "coef_"):
             result["featureImportance"] = [{"feature": f, "importance": float(abs(v))} for f, v in zip(feature_names, model.coef_.ravel())]
+
+    # Visualization payload: real test points (first two features, original units)
+    # so the frontend can plot the actual dataset / model behaviour.
+    if feature_names:
+        x_feature = feature_names[0]
+        y_feature = feature_names[1] if len(feature_names) > 1 else feature_names[0]
+        x_values = X_test[x_feature].to_numpy(dtype=float)
+        y_values = X_test[y_feature].to_numpy(dtype=float)
+        y_test_arr = np.asarray(y_test)
+        y_pred_arr = np.asarray(y_pred)
+        test_points = []
+        for i in range(len(X_test)):
+            if is_regression:
+                actual_v = float(y_test_arr[i]); predicted_v = float(y_pred_arr[i])
+            else:
+                actual_v = decode_label(y_test_arr[i]); predicted_v = decode_label(y_pred_arr[i])
+            test_points.append({
+                "x": float(x_values[i]),
+                "y": float(y_values[i]),
+                "actual": actual_v,
+                "predicted": predicted_v,
+            })
+        result["visualization"] = {
+            "type": "regression" if is_regression else "classification",
+            "xFeature": x_feature,
+            "yFeature": y_feature,
+            "testPoints": test_points,
+        }
 
     return result
 
@@ -303,10 +378,29 @@ def handle_list_datasets():
     files = []
     if os.path.exists(DATASETS_ROOT):
         for name in sorted(os.listdir(DATASETS_ROOT)):
-            if name.lower().endswith(".csv"):
-                path = os.path.join(DATASETS_ROOT, name)
-                files.append({"name": name, "size": os.path.getsize(path)})
-    return {"datasets": files}
+            if not name.lower().endswith(".csv"):
+                continue
+            path = os.path.join(DATASETS_ROOT, name)
+            meta = dict(DATASET_CATALOG.get(name, {}))
+            entry = {
+                "name": name,
+                "size": os.path.getsize(path),
+                "title": meta.get("title", name),
+                "task": meta.get("task"),
+                "targetColumn": meta.get("targetColumn"),
+                "description": meta.get("description", ""),
+            }
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    header = fh.readline().strip()
+                    entry["rows"] = sum(1 for _ in fh)
+                    entry["columns"] = [c.strip() for c in header.split(",")] if header else []
+            except OSError:
+                entry["rows"] = None
+                entry["columns"] = []
+            files.append(entry)
+    catalog = [dict({"name": name}, **meta) for name, meta in DATASET_CATALOG.items()]
+    return {"datasets": files, "catalog": catalog}
 
 def main():
     raw = sys.stdin.read()
