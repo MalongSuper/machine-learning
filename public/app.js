@@ -166,6 +166,8 @@ const elements = {
   mlTaskHint: document.querySelector("#ml-task-hint"),
   mlTargetSelect: document.querySelector("#ml-target-select"),
   mlTargetField: document.querySelector("#ml-target-field"),
+  mlTargetHint: document.querySelector("#ml-target-hint"),
+  mlDefaultTarget: document.querySelector("#ml-default-target"),
   mlTestSizeField: document.querySelector("#ml-test-size-field"),
   mlClustersField: document.querySelector("#ml-clusters-field"),
   mlClustersInput: document.querySelector("#ml-clusters-input"),
@@ -3413,6 +3415,7 @@ function selectMlAlgorithm(key) {
   } else if (isClustering) {
     elements.mlTargetSelect.innerHTML = '<option value="">(none — clustering)</option>';
   }
+  syncMlTargetField();
   updateMlTrainButton();
 }
 
@@ -3471,7 +3474,8 @@ function renderMlDatasetOptions() {
 }
 
 function updateMlTrainButton() {
-  const ready = Boolean(mlDataset && mlSelectedAlgorithm);
+  const targetReady = mlTask === "clustering" || Boolean(currentMlTargetColumn());
+  const ready = Boolean(mlDataset && mlSelectedAlgorithm && targetReady);
   elements.mlTrainButton.disabled = !ready;
 }
 
@@ -3509,6 +3513,7 @@ function switchMlDatasetSource(source) {
   elements.mlDatasetName.textContent = "";
   elements.mlDatasetDesc.textContent = "";
   elements.mlTargetSelect.innerHTML = "";
+  syncMlTargetField();
   renderMlDataPage();
   drawMlVisualization();
   if (source === "sample") {
@@ -3575,6 +3580,7 @@ function setMlDataset(next) {
   } else {
     renderMlTargetOptions(next.targetColumn);
   }
+  syncMlTargetField();
   renderMlDataPage();
   drawMlVisualization();
   updateMlTrainButton();
@@ -3592,7 +3598,7 @@ function renderMlDataPage() {
   if (mlDataPage > Math.max(0, totalPages - 1)) mlDataPage = Math.max(0, totalPages - 1);
   if (mlDataPage < 0) mlDataPage = 0;
 
-  const targetColumn = mlTask === "clustering" ? "" : elements.mlTargetSelect.value;
+  const targetColumn = currentMlTargetColumn();
   const headRow = document.createElement("tr");
   const indexTh = document.createElement("th");
   indexTh.scope = "col";
@@ -3659,20 +3665,93 @@ async function createMlCustomDataset() {
   showMlNotice(`Custom dataset created: ${rows.length} rows.`, "success");
 }
 
+function isMlBuiltInDataset() {
+  return elements.mlDatasetSource.value === "sample" && Boolean(mlDataset && mlDataset.name);
+}
+
+function mlColumnKind(column) {
+  if (!mlDataset) return "object";
+  let total = 0;
+  let numeric = 0;
+  for (const row of mlDataset.rows) {
+    const value = row[column];
+    if (value === undefined || value === null || String(value).trim() === "") continue;
+    total += 1;
+    if (Number.isFinite(Number(String(value).trim()))) numeric += 1;
+  }
+  if (!total) return "object";
+  return numeric / total >= 0.8 ? "numeric" : "object";
+}
+
+function mlEligibleTargetColumns() {
+  if (!mlDataset || mlTask === "clustering") return [];
+  return mlDataset.columns.filter((col) => (mlTask === "classification" ? mlColumnKind(col) === "object" : mlColumnKind(col) === "numeric"));
+}
+
+function isMlTargetFit(column) {
+  return Boolean(column) && mlEligibleTargetColumns().includes(column);
+}
+
+function currentMlTargetColumn() {
+  if (mlTask === "clustering" || !mlDataset) return "";
+  if (isMlBuiltInDataset()) {
+    const fallback = mlDataset.targetColumn || "";
+    return fallback && mlDataset.columns.includes(fallback) && isMlTargetFit(fallback) ? fallback : "";
+  }
+  const value = elements.mlTargetSelect.value;
+  return value && isMlTargetFit(value) ? value : "";
+}
+
+function syncMlTargetField() {
+  const isClustering = mlTask === "clustering";
+  const builtIn = !isClustering && isMlBuiltInDataset();
+  if (elements.mlTargetField) {
+    elements.mlTargetField.hidden = isClustering || builtIn || !mlDataset;
+  }
+  if (elements.mlDefaultTarget) {
+    elements.mlDefaultTarget.hidden = isClustering || !builtIn || !mlDataset;
+    if (builtIn && mlDataset) {
+      const fallback = mlDataset.targetColumn || "";
+      elements.mlDefaultTarget.textContent = fallback
+        ? `Target column: ${fallback} (built-in default)`
+        : "Target column: none (built-in dataset has no default target for this task)";
+    }
+  }
+}
+
 function renderMlTargetOptions(preferredTarget) {
   const previous = elements.mlTargetSelect.value;
   elements.mlTargetSelect.innerHTML = "";
-  if (!mlDataset) return;
-  const columns = mlDataset.columns;
-  for (const col of columns) {
+  if (!mlDataset) { syncMlTargetField(); return; }
+  const eligible = mlEligibleTargetColumns();
+  for (const col of eligible) {
     const option = document.createElement("option");
     option.value = col;
     option.textContent = col;
     elements.mlTargetSelect.appendChild(option);
   }
-  const wanted = [preferredTarget, previous, columns[columns.length - 1]].find((candidate) => candidate && columns.includes(candidate));
+  if (!eligible.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "No suitable target column";
+    elements.mlTargetSelect.appendChild(option);
+  }
+  const wanted = [preferredTarget, previous, eligible[0]].find((candidate) => candidate && eligible.includes(candidate));
   if (wanted) elements.mlTargetSelect.value = wanted;
+  if (elements.mlTargetHint) {
+    if (!eligible.length) {
+      elements.mlTargetHint.textContent = mlTask === "classification"
+        ? "No object (text) column is available to use as the classification target. Add a text label column to this dataset."
+        : "No numeric (int/float) column is available to use as the regression target. Add a numeric column to this dataset.";
+    } else {
+      elements.mlTargetHint.textContent = mlTask === "classification"
+        ? "Only object (text) columns can be classification targets — numeric columns are hidden."
+        : "Only numeric (int/float) columns can be regression targets — text columns are hidden.";
+    }
+  }
+  syncMlTargetField();
   renderMlDataPage();
+  updateMlTrainButton();
 }
 
 async function trainMlModel() {
@@ -3683,7 +3762,7 @@ async function trainMlModel() {
   showMlNotice("Training model…", "loading");
 
   const isClustering = mlTask === "clustering";
-  const targetColumn = isClustering ? "" : elements.mlTargetSelect.value;
+  const targetColumn = isClustering ? "" : currentMlTargetColumn();
   const testSize = parseFloat(elements.mlTestSize.value) || 0.2;
 
   const isBuiltIn = elements.mlDatasetSource.value === "sample" && mlDataset.name;
@@ -4341,7 +4420,7 @@ function pushMlStudioState() {
         columns: mlDataset.columns,
         rows: mlDataset.rows,
         task: mlTask,
-        targetColumn: mlTask === "clustering" ? "" : (elements.mlTargetSelect.value || ""),
+        targetColumn: currentMlTargetColumn(),
       },
       task: mlTask,
     });
@@ -4678,7 +4757,7 @@ function drawMlVisualization() {
   }
 
   // --- Dataset view (before training) ---
-  const selectedTarget = mlTask === "clustering" ? "" : (elements.mlTargetSelect.value || "");
+  const selectedTarget = currentMlTargetColumn();
   let xFeature = "";
   let yFeature = "";
   let points = [];
@@ -4764,7 +4843,7 @@ function setupMlEventListeners() {
     clearMlResults();
     drawMlVisualization();
   });
-  elements.mlTargetSelect.addEventListener("change", () => { renderMlDataPage(); drawMlVisualization(); });
+  elements.mlTargetSelect.addEventListener("change", () => { renderMlDataPage(); drawMlVisualization(); updateMlTrainButton(); });
   elements.mlVizCanvas.addEventListener("click", onMlVizCanvasClick);
   if (elements.mlAlgoDetails) {
     elements.mlAlgoDetails.addEventListener("click", (event) => {

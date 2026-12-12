@@ -981,6 +981,22 @@ def handle_train(params):
     if target_column not in df.columns:
         raise ValueError(f"Target column '{target_column}' not found in dataset.")
 
+    # The target must fit the problem: classification labels are object
+    # (text/categorical) columns; regression targets are numeric (int/float).
+    target_series = df[target_column]
+    if algorithm in REGRESSION_ALGORITHMS:
+        if not pd.api.types.is_numeric_dtype(target_series) or pd.api.types.is_bool_dtype(target_series):
+            raise ValueError(
+                f"Regression target '{target_column}' must be numeric (int/float), "
+                f"but it is {target_series.dtype}. Choose a numeric column as the target."
+            )
+    else:
+        if pd.api.types.is_numeric_dtype(target_series) and not isinstance(target_series.dtype, pd.CategoricalDtype):
+            raise ValueError(
+                f"Classification target '{target_column}' must be an object (text/categorical) column, "
+                f"but it is {target_series.dtype}. Choose a text label column, or use Regression for numeric targets."
+            )
+
     X, y, encoders, target_encoder = prepare_features(df, target_column)
     feature_names = X.columns.tolist()
 
