@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#f5f7fb">
     <title>Machine Learning Studio</title>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/prediction-studio/prediction-studio.css">
   </head>
   <body>
     <main class="app-shell">
@@ -53,20 +54,6 @@
                   <span class="home-card-title">Try the Playground Simulator</span>
                   <span class="home-card-description">Explore interactive algorithms, models, and visualizers.</span>
                   <span class="home-card-link">Open the playground <span aria-hidden="true">→</span></span>
-                </span>
-              </button>
-              <button class="home-card" type="button" data-page="data-explorer">
-                <svg class="home-card-cover data-analysis-cover" viewBox="0 0 360 150" role="img" aria-label="Illustration of real-world data being explored">
-                  <rect x="69" y="34" width="222" height="82" rx="12" fill="#fff" stroke="#cfe9df" stroke-width="3"/>
-                  <path d="M91 58h61m-61 20h82m-82 20h48" stroke="#b2c9c0" stroke-width="7" stroke-linecap="round"/>
-                  <path d="m202 99 19-24 18 12 28-35" fill="none" stroke="#34a27d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-                  <circle cx="202" cy="99" r="5" fill="#34a27d"/><circle cx="221" cy="75" r="5" fill="#34a27d"/><circle cx="239" cy="87" r="5" fill="#34a27d"/><circle cx="267" cy="52" r="5" fill="#34a27d"/>
-                  <circle cx="292" cy="39" r="15" fill="#d9f3e8"/><path d="m286 39 4 4 8-9" fill="none" stroke="#278d6b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span class="home-card-copy">
-                  <span class="home-card-title">Machine Learning Playground</span>
-                  <span class="home-card-description">Explore real-world datasets from CSV uploads and data catalogs.</span>
-                  <span class="home-card-link">Explore real-world data <span aria-hidden="true">→</span></span>
                 </span>
               </button>
               <button class="home-card" type="button" data-page="deep-learning-playground">
@@ -412,273 +399,6 @@
             <iframe id="standalone-playground-frame" class="visualizer-frame" src="about:blank" title="Playground visualizer" sandbox="allow-scripts"></iframe>
           </section>
 
-          <section id="learning-screen" class="learning-screen" hidden aria-labelledby="learning-title">
-        <div class="learning-screen-heading">
-          <button id="back-to-menu" class="button button-quiet" type="button">← Main menu</button>
-          <div>
-            <p class="eyebrow">SELECT A DATASET</p>
-            <h1 id="learning-title">Supervised Learning</h1>
-          </div>
-        </div>
-
-        <div class="learning-layout">
-          <div class="dataset-column">
-            <section class="source-grid" aria-label="Choose a dataset source">
-              <div class="source-tabs" role="tablist" aria-label="Dataset source">
-                <button class="source-tab active" type="button" role="tab" aria-selected="true" data-source="custom">Create custom data</button>
-                <button class="source-tab" type="button" role="tab" aria-selected="false" data-source="upload">Upload CSV</button>
-                <button class="source-tab" type="button" role="tab" aria-selected="false" data-source="catalog">Catalog</button>
-              </div>
-
-              <article class="source-card custom-card" data-source-panel="custom">
-                <div class="source-heading">
-                  <span class="source-icon sample-icon" aria-hidden="true">＋</span>
-                  <div>
-                    <h2>Create custom data</h2>
-                    <p>Add features and comma-separated samples</p>
-                  </div>
-                </div>
-                <div class="custom-form">
-                  <input id="custom-columns" type="text" value="Age, Study Hours, Score, Result" autocomplete="off" aria-label="Custom dataset feature names">
-                  <textarea id="custom-samples" rows="7" aria-label="Custom dataset sample rows">18, 2, 55, No
-19, 3, 62, No
-20, 4, 68, No
-21, 5, 72, Yes
-22, 6, 78, Yes
-23, 7, 85, Yes
-24, 1, 50, No
-25, 2, 58, No
-26, 3, 64, No
-27, 4, 70, Yes
-28, 5, 75, Yes
-29, 6, 82, Yes
-30, 7, 90, Yes
-31, 1, 48, No
-32, 2, 56, No
-33, 3, 63, No
-34, 4, 69, No
-35, 5, 76, Yes
-36, 6, 84, Yes
-37, 7, 92, Yes</textarea>
-                  <button id="custom-create" class="button button-primary" type="button">Create dataset</button>
-                </div>
-              </article>
-
-              <article class="source-card upload-card" data-source-panel="upload" hidden>
-                <div class="source-heading">
-                  <span class="source-icon upload-icon" aria-hidden="true">↑</span>
-                  <div>
-                    <h2>Upload a file</h2>
-                    <p>Use a CSV from your computer</p>
-                  </div>
-                </div>
-                <label class="file-drop" for="file-input">
-                  <span class="file-symbol" aria-hidden="true">↥</span>
-                  <span><strong>Choose a CSV file</strong><small>Up to 25 MB</small></span>
-                  <input id="file-input" type="file" accept=".csv,text/csv">
-                </label>
-              </article>
-
-              <article class="source-card external-card" data-source-panel="catalog" hidden>
-                <div class="source-heading">
-                  <span class="source-icon cloud-icon" aria-hidden="true">⇣</span>
-                  <div>
-                    <h2>Import from a catalog</h2>
-                    <p>Load a public dataset by its ID</p>
-                  </div>
-                </div>
-                <form id="catalog-form" class="catalog-form">
-                  <label class="visually-hidden" for="provider-select">Dataset catalog</label>
-                  <select id="provider-select">
-                    <option value="huggingface">Hugging Face</option>
-                    <option value="kaggle">Kaggle</option>
-                  </select>
-                  <label class="visually-hidden" for="dataset-id">Dataset ID</label>
-                  <input id="dataset-id" type="text" placeholder="owner/dataset-name" autocomplete="off" required>
-                  <button class="button button-primary" type="submit">Import</button>
-                </form>
-                <p class="source-hint" id="catalog-hint">Enter a full owner/dataset-name ID, for example <code>owner/dataset-name</code>.</p>
-                <div class="catalog-sample">
-                  <span>Or try a sample</span>
-                  <div class="inline-form">
-                    <label class="visually-hidden" for="sample-select">Sample dataset</label>
-                    <select id="sample-select">
-                      <option value="">Loading sample datasets…</option>
-                    </select>
-                    <button id="sample-load" class="button button-secondary" type="button">Load sample</button>
-                  </div>
-                </div>
-              </article>
-            </section>
-
-            <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-
-            <section id="workspace" class="workspace" hidden aria-label="Dataset details">
-              <div class="dataset-heading">
-                <div>
-                  <p class="eyebrow">CURRENT DATASET</p>
-                  <h2 id="dataset-name">Dataset</h2>
-                </div>
-                <button id="clear-dataset" class="button button-quiet" type="button">Choose another dataset</button>
-              </div>
-
-              <div id="import-note" class="import-note" hidden></div>
-
-              <section class="summary-grid" id="summary-grid" aria-label="Dataset summary"></section>
-
-              <section class="target-panel">
-                <div class="target-copy">
-                  <span class="target-icon" aria-hidden="true">◎</span>
-                  <div>
-                    <h3>Mark the target value</h3>
-                    <p>Choose the column your model should learn to predict.</p>
-                  </div>
-                </div>
-                <label class="target-select-wrap" for="target-select">
-                  <span>Target column</span>
-                  <select id="target-select"></select>
-                </label>
-              </section>
-
-              <section class="filter-panel" data-explorer-only aria-label="Filter dataset rows">
-                <div class="section-heading">
-                  <div>
-                    <h3>Filter data</h3>
-                    <p>Choose an operation and column to filter the table.</p>
-                  </div>
-                  <span class="filter-icon" aria-hidden="true">⌕</span>
-                </div>
-                <div class="explorer-controls">
-                  <label>
-                    <span>Operation</span>
-                    <select id="filter-operation">
-                      <option value="all">All</option>
-                      <option value="greater">Greater than</option>
-                      <option value="less">Less than</option>
-                      <option value="greater-equal">Greater than or equal to</option>
-                      <option value="less-equal">Less than or equal to</option>
-                      <option value="equal">Equal to</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span>Column</span>
-                    <select id="filter-column"></select>
-                  </label>
-                  <label id="filter-value-label" class="filter-value-field">
-                    <span>Value</span>
-                    <span id="filter-number-controls" class="filter-number-controls">
-                      <input id="filter-number-value" type="number" step="any" aria-label="Numeric filter value">
-                      <small id="filter-range-hint"></small>
-                    </span>
-                    <select id="filter-text-value" hidden aria-label="Text filter value"></select>
-                  </label>
-                  <div class="filter-actions">
-                    <button id="apply-filter" class="button button-primary" type="button">Apply filter</button>
-                    <button id="clear-filter" class="button button-quiet" type="button">Show all rows</button>
-                  </div>
-                  <p id="filter-result" class="filter-result" aria-live="polite"></p>
-                </div>
-              </section>
-
-              <section class="preview-panel">
-                <div class="section-heading preview-heading">
-                  <div>
-                    <h3>Data preview</h3>
-                    <p id="page-caption">Showing rows 1–10</p>
-                  </div>
-                  <div class="pagination">
-                    <button id="previous-page" class="page-button" type="button" aria-label="Previous page">←</button>
-                    <span id="page-indicator">Page 1 of 1</span>
-                    <button id="next-page" class="page-button" type="button" aria-label="Next page">→</button>
-                  </div>
-                </div>
-                <div class="data-table-wrap">
-                  <table class="data-table">
-                    <thead id="data-head"></thead>
-                    <tbody id="data-body"></tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section class="score-panel" data-explorer-only aria-label="Score summary">
-                <div class="section-heading">
-                  <div>
-                    <h3>Score</h3>
-                    <p>Numeric summary for the current table rows.</p>
-                  </div>
-                  <label class="score-column-select">
-                    <span>Score column</span>
-                    <select id="score-column"></select>
-                  </label>
-                </div>
-                <div id="score-summary-grid" class="score-summary-grid"></div>
-                <p id="score-empty" class="score-empty" hidden>No numeric values are available for this column.</p>
-              </section>
-
-              <section class="quality-panel" data-explorer-only>
-                <div class="section-heading">
-                  <div>
-                    <h3>Column quality</h3>
-                    <p>Missing values are blank cells or common null markers.</p>
-                  </div>
-                  <span id="quality-summary" class="quality-summary"></span>
-                </div>
-                <div class="quality-table-wrap">
-                  <table class="quality-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Column</th>
-                        <th scope="col">Type</th>
-                        <th scope="col">Missing values</th>
-                        <th scope="col">Completeness</th>
-                      </tr>
-                    </thead>
-                    <tbody id="quality-body"></tbody>
-                  </table>
-                </div>
-              </section>
-
-              <section class="chart-panel visualization-panel" data-explorer-only aria-label="Data visualization">
-                <div class="chart-heading">
-                  <div>
-                    <h3>Visualization</h3>
-                    <p id="chart-recommendation">Choose a chart and columns to visualize the data.</p>
-                  </div>
-                  <select id="chart-type" aria-label="Chart type">
-                    <option value="bar">Bar Chart</option>
-                    <option value="pie">Pie Chart</option>
-                    <option value="box">Box Plot</option>
-                    <option value="scatter">Scatter Plot</option>
-                    <option value="histogram">Histogram</option>
-                    <option value="kde">KDE Plot</option>
-                    <option value="line">Line Chart</option>
-                    <option value="area">Area Chart</option>
-                    <option value="point">Point Plot</option>
-                  </select>
-                </div>
-                <div class="chart-axes">
-                  <label><span>X axis</span><select id="chart-x"></select></label>
-                  <label><span>Y axis</span><select id="chart-y"></select></label>
-                </div>
-                <div class="chart-sampling">
-                  <label class="chart-limit-toggle">
-                    <input id="chart-limit-enabled" type="checkbox" checked>
-                    <span>Limit plotted samples</span>
-                  </label>
-                  <label class="chart-sample-count">
-                    <span>Samples (max 1,000)</span>
-                    <input id="chart-sample-count" type="number" min="1" max="1000" value="100" step="1">
-                  </label>
-                </div>
-                <button id="render-chart" class="button button-secondary chart-button" type="button">Draw chart</button>
-                <div id="chart-status" class="chart-status">Charts use the current filtered rows.</div>
-                <svg id="chart-canvas" class="chart-canvas" viewBox="0 0 560 300" role="img" aria-label="Data visualization"></svg>
-              </section>
-            </section>
-          </div>
-        </div>
-          </section>
-
           <section id="ml-playground-screen" class="page-screen ml-playground-screen" hidden aria-labelledby="ml-playground-title">
             <div class="ml-playground-header">
               <button id="ml-back-to-menu" class="button button-quiet" type="button">← Main menu</button>
@@ -814,19 +534,25 @@
                   </div>
                 </div>
 
+                <div class="ml-visualization-wrap" id="ml-prediction-studio-wrap">
+                  <div id="prediction-studio-root">
+                    <h3>Prediction Studio</h3>
+                    <p class="ml-viz-caption">Loading the interactive prediction visualization…</p>
+                  </div>
+                  <div id="ml-legacy-viz" hidden>
+                    <h3 id="ml-viz-title">Dataset visualization</h3>
+                    <p id="ml-viz-caption" class="ml-viz-caption">Load a dataset to see it plotted here.</p>
+                    <canvas id="ml-viz-canvas" class="ml-viz-canvas" aria-label="Visualization of the current dataset"></canvas>
+                    <div id="ml-viz-legend" class="ml-viz-legend"></div>
+                    <div id="ml-algo-details" class="ml-algo-details" hidden></div>
+                  </div>
+                </div>
+
                 <div id="ml-predict-wrap" class="ml-predict-wrap" hidden>
                   <h3>Make a Prediction</h3>
                   <div id="ml-predict-form"></div>
                   <button id="ml-predict-button" class="button button-secondary" type="button">Predict</button>
                   <div id="ml-predict-result" class="ml-predict-result" style="margin-top:12px"></div>
-                </div>
-
-                <div class="ml-visualization-wrap">
-                  <h3 id="ml-viz-title">Dataset visualization</h3>
-                  <p id="ml-viz-caption" class="ml-viz-caption">Load a dataset to see it plotted here.</p>
-                  <canvas id="ml-viz-canvas" class="ml-viz-canvas" aria-label="Visualization of the current dataset"></canvas>
-                  <div id="ml-viz-legend" class="ml-viz-legend"></div>
-                  <div id="ml-algo-details" class="ml-algo-details" hidden></div>
                 </div>
               </div>
             </div>
@@ -835,6 +561,7 @@
         </div>
       </div>
     </main>
+    <script src="/prediction-studio/prediction-studio.js" defer></script>
     <script src="/app.js" defer></script>
   </body>
 </html>

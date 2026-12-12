@@ -26,6 +26,29 @@ reinforcement learning, sorting, SVM, TicTacToe Minimax, and tree structures.
 Logistic and Softmax Regression share one entry with a model selector; SVM
 opens its own simulator.
 
+## Prediction Studio (React)
+
+The ML Playground's test-prediction visualizations are powered by a React
+component tree (`frontend/`: `PredictionStudio`, `VizCanvas`,
+`SampleInspector`, `AlgorithmDetails`) bundled with Vite into
+`public/prediction-studio/`. It renders algorithm-specific evidence from the
+fitted scikit-learn model (decision surfaces, tree paths, per-tree/per-stage
+predictions, KNN neighbours, Naive Bayes log-likelihoods, SVM support
+vectors/margins, MLP activations, GMM ellipses, dendrograms) and honestly
+labels heuristic out-of-sample assignments for DBSCAN and Agglomerative
+Clustering, which have no native `predict()`. If the React bundle is absent
+the page falls back to the legacy canvas visualization.
+
+Rebuild it after changing anything under `frontend/`:
+
+```sh
+npm install
+npm run build:studio
+npm run dev
+```
+
+`npm run dev:studio` starts the Vite dev server for the studio in isolation.
+
 ## Run the app
 
 Requires Node.js 18 or later. From the project root:

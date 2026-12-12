@@ -221,6 +221,46 @@ def inverse_project(projection, coords_2d):
         return arr
     return projection["pca"].inverse_transform(arr)
 
+def _rounded_matrix(arr):
+    return [[round(float(v), 5) for v in row] for row in np.asarray(arr, dtype=float)]
+
+def feature_space_payload(X_train_s, X_test_s, feature_names):
+    """Standardized feature matrices so the frontend can plot any original feature pair.
+
+    Values are in the train-fitted scaler space — the same space the model was
+    fitted on — so arbitrary feature-pair scatter plots stay honest without
+    refitting anything.
+    """
+    return {
+        "features": list(feature_names),
+        "trainStandardized": _rounded_matrix(X_train_s),
+        "testStandardized": _rounded_matrix(X_test_s),
+        "note": "Standardized with the train-fitted scaler; model predictions always use the full original feature space.",
+    }
+
+def gmm_projected_covariances(model, projection):
+    """Per-component 2x2 covariance in the 2D visualization projection space."""
+    n_features = int(np.asarray(model.means_).shape[1])
+    covs = np.asarray(model.covariances_, dtype=float)
+    result = []
+    for i in range(len(model.means_)):
+        if model.covariance_type == "full":
+            sigma = covs[i]
+        elif model.covariance_type == "tied":
+            sigma = covs
+        elif model.covariance_type == "diag":
+            sigma = np.diag(covs[i])
+        else:  # spherical
+            sigma = float(covs[i]) * np.eye(n_features)
+        if projection["method"] == "pca":
+            p = np.asarray(projection["pca"].components_, dtype=float)
+            sigma2 = p @ sigma @ p.T
+        else:
+            idx = [0, 1] if n_features > 1 else [0, 0]
+            sigma2 = sigma[np.ix_(idx, idx)]
+        result.append([[float(v) for v in row] for row in sigma2])
+    return result
+
 def tree_payload(model, feature_names, class_labels=None):
     tree = model.tree_
     nodes = []
@@ -402,19 +442,27 @@ def build_classification_viz(algorithm, model, X_train_s, X_test_s, y_train, y_t
     elif algorithm == "random-forest":
         votes = np.zeros((len(y_test_arr), len(classes_encoded)), dtype=int)
         tree_accuracies = []
+        tree_predictions_by_test = [[] for _ in range(len(y_test_arr))]
         for estimator in model.estimators_:
             est_pred = estimator.predict(X_test_s)
             tree_accuracies.append(float(accuracy_score(y_test_arr, est_pred)))
             for i, value in enumerate(est_pred):
-                votes[i, position.get(int(value), 0)] += 1
+                class_idx = position.get(int(value), 0)
+                votes[i, class_idx] += 1
+                tree_predictions_by_test[i].append(int(class_idx))
         details["votesByTest"] = [[int(v) for v in row] for row in votes]
+        details["treePredictionsByTest"] = tree_predictions_by_test
         details["treeAccuracies"] = tree_accuracies
         details["nTrees"] = int(len(model.estimators_))
     elif algorithm == "gradient-boosting":
         staged_accuracy = []
+        staged_predictions_by_test = [[] for _ in range(len(y_test_arr))]
         for stage_pred in model.staged_predict(X_test_s):
             staged_accuracy.append(float(accuracy_score(y_test_arr, stage_pred)))
+            for i, value in enumerate(stage_pred):
+                staged_predictions_by_test[i].append(int(position.get(int(value), 0)))
         details["stagedAccuracy"] = staged_accuracy
+        details["stagedPredictionsByTest"] = staged_predictions_by_test
         details["nStages"] = int(len(staged_accuracy))
     elif algorithm == "naive-bayes":
         scale = np.asarray(scaler.scale_, dtype=float)
@@ -430,6 +478,33 @@ def build_classification_viz(algorithm, model, X_train_s, X_test_s, y_train, y_t
         details["means"] = [[float(v) for v in row] for row in (np.asarray(model.theta_, dtype=float) * scale + center)]
         details["vars"] = [[float(v) for v in row] for row in (np.asarray(model.var_, dtype=float) * (scale ** 2))]
         details["features"] = feature_names
+        # Per-sample posterior evidence: joint log-likelihood per class and the
+        # per-feature Gaussian log-likelihoods (in standardized space, where
+        # theta_/var_ live) that sum to it.
+        try:
+            theta_s = np.asarray(model.theta_, dtype=float)
+            var_s = np.asarray(model.var_, dtype=float)
+            x_test_arr = np.asarray(X_test_s, dtype=float)
+            feature_ll = []
+            for i in range(x_test_arr.shape[0]):
+                per_class = []
+                for c in range(theta_s.shape[0]):
+                    per_class.append([
+                        float(-0.5 * np.log(2.0 * np.pi * var_s[c, j]) - ((x_test_arr[i, j] - theta_s[c, j]) ** 2) / (2.0 * var_s[c, j]))
+                        for j in range(theta_s.shape[1])
+                    ])
+                feature_ll.append(per_class)
+            details["featureLogLikelihoodByTest"] = feature_ll
+            if hasattr(model, "_joint_log_likelihood"):
+                details["jointLogLikelihoodByTest"] = [[float(v) for v in row] for row in np.asarray(model._joint_log_likelihood(x_test_arr), dtype=float)]
+            else:
+                log_prior = np.log(np.asarray(priors, dtype=float) + 1e-300)
+                details["jointLogLikelihoodByTest"] = [
+                    [float(log_prior[c] + sum(feature_ll[i][c])) for c in range(theta_s.shape[0])]
+                    for i in range(x_test_arr.shape[0])
+                ]
+        except Exception:
+            pass
     elif algorithm == "svm":
         support_scaled = np.asarray(model.support_vectors_, dtype=float)
         support_pred = model.predict(support_scaled)
@@ -448,11 +523,14 @@ def build_classification_viz(algorithm, model, X_train_s, X_test_s, y_train, y_t
         layer_sizes, activations = mlp_hidden_activations(model, X_test_s)
         details["layerSizes"] = layer_sizes
         details["hiddenActivationsByTest"] = activations
+        details["activation"] = str(getattr(model, "activation", "relu"))
 
     return {
         "type": "classification",
         "algorithm": algorithm,
         "classes": classes_decoded,
+        "featureNames": list(feature_names),
+        "featureSpace": feature_space_payload(X_train_s, X_test_s, feature_names),
         "projection": {
             "method": projection["method"],
             "xLabel": projection["xLabel"],
@@ -474,10 +552,56 @@ def build_regression_viz(algorithm, model, X_train_s, X_test_s, y_train, y_test,
     y_train_arr = np.asarray(y_train, dtype=float)
     y_test_arr = np.asarray(y_test, dtype=float)
     y_pred_arr = np.asarray(y_pred, dtype=float)
+
+    # Feature-space projection (visualization only): raw when <=2 features,
+    # else PCA fitted on train. Predictions themselves use all features.
+    projection = fit_projection(np.asarray(X_train_s), feature_names)
+    train_x, train_y = project_points(projection, X_train_s)
+    test_x, test_y = project_points(projection, X_test_s)
+    try:
+        y_train_pred = np.asarray(model.predict(X_train_s), dtype=float)
+    except Exception:
+        y_train_pred = y_train_arr.copy()
+    train_points = [
+        {
+            "x": float(train_x[i]), "y": float(train_y[i]),
+            "actual": float(y_train_arr[i]), "predicted": float(y_train_pred[i]),
+            "residual": float(y_train_arr[i] - y_train_pred[i]),
+        }
+        for i in range(len(train_x))
+    ]
     test_points = [
-        {"actual": float(y_test_arr[i]), "predicted": float(y_pred_arr[i]), "residual": float(y_test_arr[i] - y_pred_arr[i])}
+        {
+            "x": float(test_x[i]), "y": float(test_y[i]),
+            "actual": float(y_test_arr[i]), "predicted": float(y_pred_arr[i]),
+            "residual": float(y_test_arr[i] - y_pred_arr[i]),
+        }
         for i in range(len(y_test_arr))
     ]
+
+    # Prediction-surface grid over the 2D projection, mapped back to the full
+    # standardized feature space through the inverse projection.
+    all_x = np.concatenate([train_x, test_x])
+    all_y = np.concatenate([train_y, test_y])
+    def _bounds(values):
+        lo = float(np.min(values)); hi = float(np.max(values))
+        if lo == hi:
+            lo -= 0.5; hi += 0.5
+        pad = (hi - lo) * 0.05
+        return lo - pad, hi + pad
+    x_min, x_max = _bounds(all_x)
+    y_min, y_max = _bounds(all_y)
+    nx = ny = 36
+    grid_2d = np.array(
+        [[gx, gy] for gy in np.linspace(y_min, y_max, ny) for gx in np.linspace(x_min, x_max, nx)],
+        dtype=float,
+    )
+    grid_scaled = inverse_project(projection, grid_2d)
+    try:
+        grid_predictions = [round(float(v), 5) for v in np.asarray(model.predict(grid_scaled), dtype=float).ravel()]
+    except Exception:
+        grid_predictions = None
+
     details = {}
     if algorithm == "linear-regression":
         details["coefficients"] = {
@@ -529,18 +653,40 @@ def build_regression_viz(algorithm, model, X_train_s, X_test_s, y_train, y_test,
         details["epsilon"] = float(regressor.epsilon) * y_scale
         details["nSupport"] = int(len(regressor.support_vectors_))
         details["supportIndices"] = [int(v) for v in np.asarray(regressor.support_).ravel()[:80]]
+        try:
+            sup_x, sup_y = project_points(projection, np.asarray(regressor.support_vectors_, dtype=float))
+            details["supportVectors"] = [
+                {"x": float(sup_x[i]), "y": float(sup_y[i])} for i in range(len(sup_x))
+            ]
+        except Exception:
+            details["supportVectors"] = []
     elif algorithm == "neural-network-reg":
         layer_sizes, activations = mlp_hidden_activations(model, X_test_s)
         details["layerSizes"] = layer_sizes
         details["hiddenActivationsByTest"] = activations
+        details["activation"] = str(getattr(model, "activation", "relu"))
 
     return {
         "type": "regression",
         "algorithm": algorithm,
         "targetColumn": target_column,
+        "featureNames": list(feature_names),
+        "featureSpace": feature_space_payload(X_train_s, X_test_s, feature_names),
+        "projection": {
+            "method": projection["method"],
+            "xLabel": projection["xLabel"],
+            "yLabel": projection["yLabel"],
+            "explainedVarianceRatio": projection["explainedVarianceRatio"],
+        },
+        "grid": {
+            "nx": nx, "ny": ny, "xMin": x_min, "xMax": x_max, "yMin": y_min, "yMax": y_max,
+            "predictions": grid_predictions,
+            "note": "Predicted target at each grid location in the 2D projection (inverse-mapped to the full feature space).",
+        },
+        "trainPoints": train_points,
         "testPoints": test_points,
         "details": details,
-        "xFeature": feature_names[0] if feature_names else "",
+        "xFeature": projection["xLabel"],
         "yFeature": target_column or "",
     }
 
@@ -666,6 +812,7 @@ def handle_clustering_fit(algorithm, df, hyperparameters, test_size, dataset_nam
         for i in range(len(train_x))
     ]
     test_points = []
+    train_by_original = {int(idx_train[i]): train_points[i] for i in range(len(train_points))}
     for i in range(len(test_x)):
         point = {"x": float(test_x[i]), "y": float(test_y[i]), "cluster": int(labels_test[i]), "index": int(idx_test[i])}
         if "probabilities" in test_points_extra:
@@ -675,6 +822,10 @@ def handle_clustering_fit(algorithm, df, hyperparameters, test_size, dataset_nam
         if "nearestCoreDistance" in test_points_extra:
             point["nearestCoreDistance"] = test_points_extra["nearestCoreDistance"][i]
             point["nearestCoreTrainIndex"] = test_points_extra["nearestCoreTrainIndex"][i]
+            core_point = train_by_original.get(int(test_points_extra["nearestCoreTrainIndex"][i]))
+            if core_point is not None:
+                point["nearestCoreX"] = float(core_point["x"])
+                point["nearestCoreY"] = float(core_point["y"])
         test_points.append(point)
 
     centroids_2d = []
@@ -726,6 +877,34 @@ def handle_clustering_fit(algorithm, df, hyperparameters, test_size, dataset_nam
     if algorithm == "dbscan":
         details["eps"] = float(model.eps)
         details["minSamples"] = int(model.min_samples)
+    # Honest out-of-sample semantics: only KMeans and GaussianMixture expose a
+    # native predict() for unseen samples. DBSCAN and AgglomerativeClustering
+    # do not — the assignments above come from explicit heuristics and must be
+    # labelled as such in the UI.
+    out_of_sample = {
+        "kmeans": {
+            "native": True,
+            "method": "Native KMeans.predict() — nearest fitted centroid (cluster_centers_) in the full standardized feature space.",
+        },
+        "gaussian-mixture": {
+            "native": True,
+            "method": "Native GaussianMixture.predict() / predict_proba() from the fitted mixture components.",
+        },
+        "dbscan": {
+            "native": False,
+            "method": "Heuristic (not DBSCAN.predict — DBSCAN has no predict for unseen samples): each test sample inherits the cluster of its nearest core sample (model.core_sample_indices_) in standardized space.",
+        },
+        "agglomerative": {
+            "native": False,
+            "method": "Heuristic (not AgglomerativeClustering.predict — it has no predict for unseen samples): each test sample joins the cluster whose training centroid (mean of fitted train members) is nearest in standardized space. The dendrogram shows only the fitted training hierarchy.",
+        },
+    }
+    details["outOfSample"] = out_of_sample.get(algorithm, {"native": False, "method": ""})
+    if algorithm == "gaussian-mixture":
+        try:
+            details["covariancesProjected"] = gmm_projected_covariances(model, projection)
+        except Exception:
+            details["covariancesProjected"] = None
     if algorithm == "agglomerative":
         try:
             from scipy.cluster.hierarchy import linkage as scipy_linkage
@@ -752,6 +931,8 @@ def handle_clustering_fit(algorithm, df, hyperparameters, test_size, dataset_nam
         "visualization": {
             "type": "clustering",
             "algorithm": algorithm,
+            "featureNames": feature_names,
+            "featureSpace": feature_space_payload(X_train_arr, X_test_arr, feature_names),
             "projection": {
                 "method": projection["method"],
                 "xLabel": projection["xLabel"],
@@ -920,8 +1101,10 @@ def handle_predict(params):
     if scaler:
         X = scaler.transform(X)
 
+    assignment_method = None
     if hasattr(model, "predict"):
         preds = model.predict(X)
+        assignment_method = "Native model.predict()."
     else:
         # Clustering models without predict(): assign by nearest core point
         # (DBSCAN) or nearest centroid (Agglomerative) in standardized space.
@@ -934,6 +1117,7 @@ def handle_predict(params):
                 nn = NearestNeighbors(n_neighbors=1).fit(core)
                 _, inds = nn.kneighbors(arr)
                 preds = core_labels[inds.ravel()]
+                assignment_method = "Heuristic: cluster of the nearest DBSCAN core sample (DBSCAN has no predict() for unseen samples)."
             else:
                 preds = np.full(len(arr), -1, dtype=int)
         elif data.get("centroidsScaled") is not None and len(data.get("centroidsScaled")):
@@ -941,9 +1125,10 @@ def handle_predict(params):
             centroid_ids = data.get("centroidIds") or list(range(len(centroids)))
             dist_matrix = pairwise_distances(arr, centroids)
             preds = np.array([centroid_ids[int(v)] for v in np.argmin(dist_matrix, axis=1)])
+            assignment_method = "Heuristic: nearest training centroid (this clustering model has no predict() for unseen samples)."
         else:
             raise ValueError("This model does not support prediction for new samples.")
-    result = {"modelId": model_id, "predictions": [float(v) if isinstance(v, (int, float, np.integer, np.floating)) else int(v) for v in preds]}
+    result = {"modelId": model_id, "predictions": [float(v) if isinstance(v, (int, float, np.integer, np.floating)) else int(v) for v in preds], "assignmentMethod": assignment_method}
 
     if hasattr(model, "predict_proba"):
         try:

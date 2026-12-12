@@ -293,12 +293,21 @@ async function serveStatic(response, pathname) {
     response.end("Forbidden");
     return;
   }
-  const content = await readFile(filePath);
-  response.writeHead(200, {
-    "content-type": mimeTypes[path.extname(filePath)] || "application/octet-stream",
-    "x-content-type-options": "nosniff",
-  });
-  response.end(content);
+  try {
+    const content = await readFile(filePath);
+    response.writeHead(200, {
+      "content-type": mimeTypes[path.extname(filePath)] || "application/octet-stream",
+      "x-content-type-options": "nosniff",
+    });
+    response.end(content);
+  } catch (error) {
+    if (error.code === "ENOENT") {
+      response.writeHead(404);
+      response.end("Not found");
+      return;
+    }
+    throw error;
+  }
 }
 
 const server = http.createServer(async (request, response) => {
